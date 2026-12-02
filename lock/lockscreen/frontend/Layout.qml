@@ -108,19 +108,6 @@ Item {
 
             Behavior on opacity { NumberAnimation { duration: 60 } }
 
-            UserHeader {
-                objectName: "identityHeader"
-                width: parent.width
-                theme: theme
-                displayName: root.displayName
-                multipleUsers: root.multipleUsers
-                compositors: root.compositors
-                compositorIndex: root.compositorIndex
-                enabled: root.interactive
-                onUserStepRequested: direction => root.userStepRequested(direction)
-                onCompositorRequested: index => root.compositorRequested(index)
-            }
-
             Text {
                 id: passwordTooltip
                 objectName: "passwordTooltip"

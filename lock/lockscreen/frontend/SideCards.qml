@@ -18,9 +18,7 @@ Item {
     property var weather: null
     readonly property color ink: "#fff7e9"
     readonly property color faded: Qt.rgba(1, 247 / 255, 233 / 255, 0.65)
-    readonly property int cardWidth: 260
-    // Centre of the free space beside the grid at its widest (720px, long passwords).
-    readonly property real sideCentre: Math.max(cardWidth / 2 + 12, (width / 2 - 360) / 2)
+    readonly property int rowHeight: 96
 
     signal revealClicked
     signal shutdownClicked
@@ -97,112 +95,100 @@ Item {
         }
     }
 
-    // The side cards step aside while the password is revealed as a wide row.
-    component Side: Column {
-        y: (root.height - height) / 2
-        spacing: 8
-        opacity: root.showPassword ? 0 : 1
-        visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 150 } }
-    }
-
-    Side {
-        x: root.sideCentre - root.cardWidth / 2
-
-        Card {
-            width: root.cardWidth; height: 86
+    // The clock sits above the password grid, everything else in one row below it.
+    Card {
+        x: (parent.width - width) / 2
+        y: 56
+        width: 380; height: 152
+        Column {
+            anchors.centerIn: parent
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 6
+                Label {
+                    id: time
+                    text: Qt.formatTime(root.now, root.hour24 ? "HH:mm" : "h:mm AP").split(" ")[0]
+                    font.pixelSize: 72
+                }
+                Label {
+                    visible: !root.hour24
+                    anchors.baseline: time.baseline
+                    text: Qt.formatTime(root.now, "AP"); color: root.faded; font.pixelSize: 18
+                }
+            }
             Label {
-                id: time
-                x: 18; anchors.verticalCenter: parent.verticalCenter
-                text: Qt.formatTime(root.now, root.hour24 ? "HH:mm" : "h:mm AP").split(" ")[0]
-                font.pixelSize: 38
-            }
-            Label {
-                visible: !root.hour24
-                x: time.x + time.width + 4; y: time.y + time.height - height - 7
-                text: Qt.formatTime(root.now, "AP"); color: root.faded; font.pixelSize: 12
-            }
-            Rectangle {
-                anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
-                width: 58; height: 60; radius: 10; color: "transparent"
-                border.width: 1; border.color: Qt.rgba(1, 247 / 255, 233 / 255, 0.14)
-                Column {
-                    anchors.centerIn: parent
-                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "ddd") }
-                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "d"); font.pixelSize: 19 }
-                }
-            }
-        }
-
-        Card {
-            width: root.cardWidth; height: 40
-            Label { anchors.centerIn: parent; text: Qt.formatDate(root.now, "d MMMM yyyy") }
-        }
-
-    }
-
-    Side {
-        x: root.width - root.sideCentre - root.cardWidth / 2
-
-        Card {
-            visible: root.weather !== null
-            width: root.cardWidth; height: weatherColumn.height + 28
-            Column {
-                id: weatherColumn
-                x: 18; y: 14
-                width: parent.width - 36
-                spacing: 8
-                Row {
-                    spacing: 14
-                    Label {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.weather ? root.weatherIcon(root.weather.current.weather_code, root.weather.current.is_day) : ""
-                        font.pixelSize: 38
-                    }
-                    Column {
-                        Label { text: root.weather ? Math.round(root.weather.current.temperature_c) + "°C" : ""; font.pixelSize: 28 }
-                        Label { text: root.weather ? root.condition(root.weather.current.weather_code) : ""; color: root.faded; font.pixelSize: 13 }
-                    }
-                }
-                Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 247 / 255, 233 / 255, 0.14) }
-                Repeater {
-                    model: root.upcoming()
-                    delegate: Item {
-                        id: day
-                        required property var modelData
-                        width: weatherColumn.width; height: 22
-                        Label { text: Qt.formatDate(new Date(day.modelData.date_iso + "T12:00:00"), "ddd"); color: root.faded }
-                        Label { x: 62; text: root.weatherIcon(day.modelData.weather_code, true); font.pixelSize: 17 }
-                        Label {
-                            anchors.right: parent.right
-                            text: Math.round(day.modelData.temperature_min_c) + " / " + Math.round(day.modelData.temperature_max_c) + "°"
-                        }
-                    }
-                }
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: Qt.formatDate(root.now, "dddd, d MMMM")
+                color: root.faded; font.pixelSize: 18
             }
         }
     }
 
     Row {
         x: (parent.width - width) / 2
-        y: parent.height - height - 28
+        y: parent.height - height - 40
         spacing: 8
 
         Card {
-            width: 180; height: 68
-            visible: root.wifiConnected || Battery.present
+            visible: root.weather !== null
+            width: weatherRow.width + 40; height: root.rowHeight
             Row {
+                id: weatherRow
                 anchors.centerIn: parent
-                spacing: 24
-                Label { visible: root.wifiConnected; text: root.icon(0xF05A9); font.pixelSize: 20 }
-                Label { visible: Battery.present; text: root.icon(0xF0079) + " " + Battery.percentage + "%" }
+                spacing: 18
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.weather ? root.weatherIcon(root.weather.current.weather_code, root.weather.current.is_day) : ""
+                    font.pixelSize: 36
+                }
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 100
+                    Label { text: root.weather ? Math.round(root.weather.current.temperature_c) + "°C" : ""; font.pixelSize: 26 }
+                    Label {
+                        width: parent.width; elide: Text.ElideRight
+                        text: root.weather ? root.condition(root.weather.current.weather_code) : ""
+                        color: root.faded; font.pixelSize: 12
+                    }
+                }
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 1; height: 56; color: Qt.rgba(1, 247 / 255, 233 / 255, 0.14)
+                }
+                Repeater {
+                    model: root.upcoming()
+                    delegate: Column {
+                        id: day
+                        required property var modelData
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 58
+                        spacing: 3
+                        Label { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(new Date(day.modelData.date_iso + "T12:00:00"), "ddd"); color: root.faded; font.pixelSize: 13 }
+                        Label { anchors.horizontalCenter: parent.horizontalCenter; text: root.weatherIcon(day.modelData.weather_code, true); font.pixelSize: 19 }
+                        Label {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: Math.round(day.modelData.temperature_min_c) + "/" + Math.round(day.modelData.temperature_max_c) + "°"
+                            font.pixelSize: 13
+                        }
+                    }
+                }
             }
         }
         Card {
-            width: root.cardWidth; height: 68
+            width: 120; height: root.rowHeight
+            visible: root.wifiConnected || Battery.present
+            Column {
+                anchors.centerIn: parent
+                spacing: 8
+                Label { anchors.horizontalCenter: parent.horizontalCenter; visible: root.wifiConnected; text: root.icon(0xF05A9); font.pixelSize: 22 }
+                Label { anchors.horizontalCenter: parent.horizontalCenter; visible: Battery.present; text: root.icon(0xF0079) + " " + Battery.percentage + "%" }
+            }
+        }
+        Card {
+            width: 232; height: root.rowHeight
             Row {
                 anchors.centerIn: parent
-                spacing: 10
+                spacing: 8
                 Button {
                     objectName: "revealButton"
                     code: root.showPassword ? 0xF0208 : 0xF0209

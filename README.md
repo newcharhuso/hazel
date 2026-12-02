@@ -91,6 +91,7 @@ The services start with `hyprland-session.target`; make sure your session starts
 | `shell.screenshot.copy_to_clipboard = false`, `shell.screenshot.pipe_command = "wl-copy --type image/png"` | screenshots still reach the clipboard |
 | `lockscreen.lock_before_suspend = false` | `hazel-lock.service` locks before sleep |
 | Session actions: lock → `~/.local/share/hazel-lock/lock`, lock and suspend → `… lock --suspend` (use full paths) | lock with Hazel |
+| Idle behaviors `lock` and `lock-and-suspend`: `action = "command"`, `command` = `…/hazel-lock/lock` (and `… lock --suspend`), full paths | idle locks with Hazel instead of Noctalia |
 | `desktop_widgets.enabled = false` | weather and system stats are in the sidebar |
 | `plugin_settings."local/downloads".external_prompt = true` | approval prompt opens in the sidebar |
 

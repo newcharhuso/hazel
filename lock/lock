@@ -1,0 +1,38 @@
+#!/bin/sh
+# Lock with Hazel; fall back to Noctalia's lock if Hazel isn't confirmed secure.
+# Usage: lock [--suspend]
+dir=$HOME/.local/share/hazel-lock
+
+hazel() { timeout 0.5 quickshell ipc -p "$dir/lockscreen/daemon.qml" call lockscreen "$1" 2>/dev/null; }
+noctalia_locked() { timeout 0.5 noctalia msg status 2>/dev/null | grep -q '"locked": *true'; }
+restore() { hyprctl eval "hl.config({ misc = { allow_session_lock_restore = $1 } })" >/dev/null; }
+
+lock_now() {
+    noctalia_locked && return 0
+    [ "$(hazel isSecure)" = true ] && return 0
+    systemctl --user start hazel-lock.service
+    asked=
+    i=0
+    while [ $i -lt 25 ]; do
+        if [ -z "$asked" ]; then hazel lock >/dev/null && asked=1; fi
+        [ "$(hazel isSecure)" = true ] && return 0
+        sleep 0.1
+        i=$((i + 1))
+    done
+    echo "hazel lock not confirmed, falling back to Noctalia" >&2
+    systemctl --user stop hazel-lock.service
+    restore true
+    noctalia msg session lock
+    i=0
+    while [ $i -lt 10 ] && ! noctalia_locked; do sleep 0.1; i=$((i + 1)); done
+    restore false
+    systemctl --user --no-block start hazel-lock.service
+    noctalia_locked
+}
+
+exec 9>"${XDG_RUNTIME_DIR:?}/hazel-lock.guard"
+flock 9
+lock_now || exit 1
+exec 9>&-
+[ "$1" = --suspend ] && exec systemctl suspend
+exit 0

@@ -1,0 +1,14 @@
+[Unit]
+Description=Hazel lock screen
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Environment=QML_IMPORT_PATH=%h/.local/share/hazel-lock/qml
+Environment=POND_LOCK_NO_START=1
+ExecStart=/usr/bin/quickshell -p %h/.local/share/hazel-lock/lockscreen/daemon.qml
+Restart=on-failure
+RestartSec=1
+
+[Install]
+WantedBy=hyprland-session.target

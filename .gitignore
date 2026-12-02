@@ -1,0 +1,6 @@
+# generated at load from the Download Manager's sources
+sidebar/lib/downloads/
+# built from lock/ with CMake
+lock/qml/Pond/System/
+lock/build/
+__pycache__/

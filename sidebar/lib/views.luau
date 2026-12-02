@@ -3,12 +3,13 @@
 return function(c) -- c: data, label, entry, sh, act, quote, render, dismiss
   local label, entry, sh, quote = c.label, c.entry, c.sh, c.quote
   local V = {}
+  local system = require("./system.luau")
   local home = noctalia.getenv("HOME") or ""
   local plugin = home .. "/.local/share/noctalia/plugins/hazel-sidebar/"
   local function panelCmd(id) return "noctalia msg panel-toggle " .. id end
   local function center(tab) return "noctalia msg panel-open control-center " .. tab end
   local function run(cmd) sh(cmd) c.dismiss() end
-  local function dim(key, text) return label(text, { key = key, fontSize = 11, color = "on_surface/0.6" }) end
+  local function dim(key, text) return label(text, { key = key, fontSize = 11, color = "on_surface/0.8" }) end
   local function button(key, glyph, text, onClick, selected)
     return ui.button({ key = key, glyph = glyph, text = text, variant = if selected then "primary" else "ghost", controlSize = "sm", flexGrow = 1, onClick = onClick })
   end
@@ -19,10 +20,11 @@ return function(c) -- c: data, label, entry, sh, act, quote, render, dismiss
     return string.format("%d KB", math.floor(n / 1024))
   end
   local function read(path) return noctalia.string.trim(noctalia.readFile(path) or "") end
+  local clock = if system.hour24() then "%H:%M" else "%I:%M %p"
 
   ------------------------------------------------------------ calendar
   local month = 0
-  V.calendar = { size = { 320, 420 }, reset = function() month = 0 end, draw = function()
+  V.calendar = { size = { 320, 372 }, reset = function() month = 0 end, draw = function()
     local now = os.date("*t")
     local first = os.time({ year = now.year, month = now.month + month, day = 1, hour = 12 })
     local f = os.date("*t", first)
@@ -40,7 +42,11 @@ return function(c) -- c: data, label, entry, sh, act, quote, render, dismiss
       }),
     }
     local names = {}
-    for i, n in { "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" } do table.insert(names, cell("n" .. i, n, "on_surface/0.5")) end
+    for i = 1, 7 do
+      -- 1 January 2024 was a Monday; the names come from the system locale.
+      local name = system.short(os.date("%a", os.time({ year = 2024, month = 1, day = i, hour = 12 })), 2)
+      table.insert(names, cell("n" .. i, name, "on_surface/0.72"))
+    end
     table.insert(rows, ui.row({ key = "names", justify = "space_between" }, names))
     for week = 0, 5 do
       local cells = {}
@@ -74,9 +80,9 @@ return function(c) -- c: data, label, entry, sh, act, quote, render, dismiss
       local body = string.gsub(string.gsub(n.body or "", "<[^>]*>", ""), "%s+", " ")
       table.insert(rows, ui.column({ key = "note" .. i .. "-" .. n.ms, gap = 2, padding = 8, radius = 10, fill = "on_surface/0.06",
         border = "on_surface/0.08", borderWidth = 1 }, {
-        dim("a", (n.app or "") .. "  " .. os.date("%H:%M", math.floor(n.ms / 1000))),
+        dim("a", (n.app or "") .. "  " .. os.date(clock, math.floor(n.ms / 1000))),
         label(n.summary or "", { key = "s", fontSize = 12, maxWidth = 280 }),
-        ui.label({ key = "b", text = body, fontSize = 11, color = "on_surface/0.7", maxLines = 3, maxWidth = 280, visible = body ~= "" }),
+        ui.label({ key = "b", text = body, fontSize = 11, color = "on_surface/0.85", maxLines = 3, maxWidth = 280, visible = body ~= "" }),
       }))
     end
     if d.list and #rows == 0 then table.insert(rows, dim("none", "No notifications")) end
@@ -86,10 +92,23 @@ return function(c) -- c: data, label, entry, sh, act, quote, render, dismiss
       button("clear", "trash", "Clear", function() c.act("noctalia msg notification-clear-history; rm -f \"" .. notes .. "\"; sleep 0.3") end),
     }))
     return "Notifications", nil, rows, center("notifications")
+  end, height = function()
+    local list = c.data.list
+    if not list then return nil end
+    local h = c.head + 34
+    for i, n in list do
+      if i > 30 then break end
+      local body = #(n.body or "")
+      h += 56 + math.min(math.ceil(body / 42), 3) * 15
+    end
+    return math.clamp(h + (if #list == 0 then 30 else 0), 160, 440)
   end }
 
   ------------------------------------------------------------ media
-  V.media = { size = { 340, 275 }, live = true, load = function() c.render() end, draw = function()
+  V.media = { size = { 340, 275 }, live = true, load = function() c.render() end, height = function()
+    local p = noctalia.mediaPlayer()
+    return if not p then 130 elseif (p.lengthMs or 0) > 0 then 275 else 215
+  end, draw = function()
     local p = noctalia.mediaPlayer()
     if not p then return "Media", nil, { dim("none", "Nothing is playing") }, center("media") end
     local m = noctalia.state.get("media")
@@ -101,7 +120,7 @@ return function(c) -- c: data, label, entry, sh, act, quote, render, dismiss
           else ui.glyph({ key = "art", name = "music", size = 32, color = "on_surface" }),
         ui.column({ key = "txt", flexGrow = 1, gap = 3 }, {
           label(p.title, { fontSize = 13, maxWidth = 200 }),
-          label(table.concat(p.artists, ", "), { fontSize = 11, color = "on_surface/0.6", maxWidth = 200 }),
+          label(table.concat(p.artists, ", "), { fontSize = 11, color = "on_surface/0.8", maxWidth = 200 }),
           dim("who", p.identity or ""),
         }),
       }),
@@ -141,7 +160,7 @@ return function(c) -- c: data, label, entry, sh, act, quote, render, dismiss
     return math.clamp(h, 150, 520)
   end, draw = function(key)
     local title, rows = "Tray", {}
-    for _, t in noctalia.state.get("tray") or {} do if t.key == key then title = t.title end end
+    for _, t in noctalia.state.get("trayAll") or {} do if t.key == key then title = t.title end end
     for _, e in c.data.entries or {} do
       if e.separator then
         table.insert(rows, ui.separator({ key = "s" .. e.id }))
@@ -184,7 +203,18 @@ return function(c) -- c: data, label, entry, sh, act, quote, render, dismiss
     end
     -- A moment for the snapshot to arrive before the popup first draws.
     noctalia.runAsync({ "sleep", "0.05" }, function() popup.open() end)
-  end, tree = function() return tree end }
+  end, tree = function() return tree end, height = function()
+    -- Their popup measures itself only on screen, so size it from the same snapshot it draws.
+    local data = noctalia.json.decode(published or "")
+    if type(data) ~= "table" then return nil end
+    local h = 104 + (if data.net then 70 else 0)
+    local sections = 0
+    for key, row in { pending = 110, active = 84, failed = 62, finished = 56 } do
+      local n = #(data[key] or {})
+      if n > 0 then sections += 1 h += 28 + n * (row + 8) end
+    end
+    return math.clamp(h + (if sections == 0 then 90 else 0), 270, 560)
+  end }
 
   -- Its approval prompt, shown the same way when the Download Manager asks for it (external_prompt).
   local prompt, promptTree = nil, nil
@@ -236,12 +266,17 @@ return function(c) -- c: data, label, entry, sh, act, quote, render, dismiss
       end
     end
     return "Phone", nil, rows, panelCmd("icefish/phone-connect:details")
+  end, height = function()
+    if not c.data.loaded then return nil end
+    return c.head + 56 + (if c.data.id then 3 * 44 else 0) + 6
   end }
 
   ------------------------------------------------------------ battery
   V.battery = { size = { 320, 390 }, load = function()
     local d = c.data
-    sh("powerprofilesctl get; powerprofilesctl list | sed -n 's/^[* ] \\([a-z-]*\\):$/\\1/p'; echo ---; upower -i /org/freedesktop/UPower/devices/battery_BAT0 | grep -E 'time to|energy-rate'", function(res)
+    local path = noctalia.state.get("batteryPath")
+    local name = path and string.match(path, "[^/]+$") or "none"
+    sh("powerprofilesctl get; powerprofilesctl list | sed -n 's/^[* ] \\([a-z-]*\\):$/\\1/p'; echo ---; upower -i " .. quote("/org/freedesktop/UPower/devices/battery_" .. name) .. " | grep -E 'time to|energy-rate'", function(res)
       local head, tail = string.match(res.stdout or "", "^(.-)%-%-%-\n(.*)$")
       if not head then return end
       local lines = {}
@@ -254,9 +289,10 @@ return function(c) -- c: data, label, entry, sh, act, quote, render, dismiss
     end)
   end, draw = function()
     local d = c.data
-    local percent = tonumber(read("/sys/class/power_supply/BAT0/capacity")) or 0
-    local status = read("/sys/class/power_supply/BAT0/status")
-    local rows = {
+    local path = noctalia.state.get("batteryPath")
+    local percent = path and tonumber(read(path .. "/capacity")) or 0
+    local status = path and read(path .. "/status") or ""
+    local rows = not path and { label("No battery", { key = "p" }) } or {
       label(percent .. "% · " .. status, { key = "p" }),
       ui.progress({ key = "bar", progress = percent / 100, height = 6, radius = 3, fill = "on_surface", track = "on_surface/0.15" }),
       dim("t", (if d.time then d.time .. (if status == "Charging" then " to full" else " left") else "") .. (if d.rate then "  " .. d.rate else "")),
@@ -265,9 +301,15 @@ return function(c) -- c: data, label, entry, sh, act, quote, render, dismiss
       table.insert(rows, entry("pp" .. name, if name == "performance" then "bolt" elseif name == "balanced" then "scale" else "leaf",
         name, nil, name == d.profile, function() c.act("powerprofilesctl set " .. quote(name)) end))
     end
-    local boost = noctalia.state.get("boost")
-    table.insert(rows, entry("boost", if boost then "rocket" else "rocket-off", "CPU boost", if boost then "On" else "Off", boost, c.toggleBoost))
+    local boost = noctalia.state.get("boost") -- unknown without the ppd-noboost service
+    if boost ~= nil then
+      table.insert(rows, entry("boost", if boost then "rocket" else "rocket-off", "CPU boost", if boost then "On" else "Off", boost, c.toggleBoost))
+    end
     return "Battery", nil, rows, panelCmd("piero-93/battery-power-management:panel")
+  end, height = function()
+    if not c.data.profiles then return nil end
+    local boost = noctalia.state.get("boost") ~= nil
+    return c.head + 66 + #c.data.profiles * 44 + (if boost then 58 else 0)
   end }
 
   ------------------------------------------------------------ launcher
@@ -349,12 +391,12 @@ return function(c) -- c: data, label, entry, sh, act, quote, render, dismiss
       if e.kind == "image" then
         body = ui.column({ key = "body", flexGrow = 1, gap = 3, onClick = function() take(e) end }, {
           ui.image({ key = "img", path = e.file, width = 240, height = 110, radius = 6, fit = "contain" }),
-          dim("meta", "Image · " .. bytes(e.size) .. " · " .. os.date("%H:%M", e.at)),
+          dim("meta", "Image · " .. bytes(e.size) .. " · " .. os.date(clock, e.at)),
         })
       else
         body = ui.column({ key = "body", flexGrow = 1, gap = 3, onClick = function() take(e) end }, {
           ui.label({ key = "txt", text = e.preview, fontSize = 12, color = "on_surface", maxLines = 3, maxWidth = 240 }),
-          dim("meta", os.date("%H:%M", e.at)),
+          dim("meta", os.date(clock, e.at)),
         })
       end
       table.insert(rows, ui.row({ key = "clip" .. e.id, gap = 6, align = "center", padding = 8, radius = 10,
@@ -370,6 +412,15 @@ return function(c) -- c: data, label, entry, sh, act, quote, render, dismiss
       onClick = function() clipRun({ "clear" }, function() c.reload() end) end })
     local chosen = (d.list or {})[selection()]
     return "Clipboard", clear, rows, nil, nil, chosen and "clip" .. chosen.id
+  end, height = function()
+    local list = c.data.list
+    if not list then return nil end
+    local h = c.head
+    for i, e in list do
+      if i > 30 then break end
+      h += if e.kind == "image" then 154 else 42 + math.clamp(math.ceil(#(e.preview or "") / 34), 1, 3) * 16
+    end
+    return math.clamp(h + (if #list == 0 then 30 else 0), 160, 520)
   end }
 
   ------------------------------------------------------------ session
@@ -388,7 +439,7 @@ return function(c) -- c: data, label, entry, sh, act, quote, render, dismiss
     row("reboot", "refresh", "Reboot", "noctalia msg session reboot", true)
     row("off", "power", "Shut down", "noctalia msg session shutdown", true)
     return "Session", nil, rows, nil
-  end }
+  end, height = function() return c.head + 5 * 44 end }
 
   return V
 end

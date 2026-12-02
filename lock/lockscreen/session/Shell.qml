@@ -31,14 +31,18 @@ ShellRoot {
     NetworkStatus { id: network }
     FileView {
         id: dateTime
-        property bool hour24: false
-        path: StandardPaths.writableLocation(StandardPaths.ConfigLocation) + "/pond-interface/datetime.json"
+        // The system locale decides, unless "clock" in Hazel's config says otherwise.
+        readonly property bool localeHour24: !/a/i.test(Qt.locale().timeFormat(Locale.ShortFormat))
+        property bool hour24: localeHour24
+        path: StandardPaths.writableLocation(StandardPaths.ConfigLocation) + "/hazel/config.json"
         printErrors: false
         watchChanges: true
         onFileChanged: reload()
         onLoaded: {
-            try { hour24 = JSON.parse(text()).timeFormat === "24"; }
-            catch (e) { console.warn("Date and time format:", e); }
+            try {
+                const choice = JSON.parse(text()).clock;
+                hour24 = choice === "24" || (choice !== "12" && localeHour24);
+            } catch (e) { console.warn("Hazel config:", e); }
         }
     }
     QtObject {

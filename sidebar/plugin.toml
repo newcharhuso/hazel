@@ -67,3 +67,16 @@ exclusive_zone = -1
 keyboard = "on_demand"
 visible = false
 
+
+# The small popup shown while pointing at a privacy indicator (plugin layers get no tooltips from Noctalia).
+[[layer]]
+id = "tip"
+entry = "tip.luau"
+output = "focused"
+layer = "overlay"
+anchors = ["top", "left"]
+width = 200
+height = 60
+exclusive_zone = -1
+keyboard = "none"
+visible = false

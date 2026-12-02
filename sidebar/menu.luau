@@ -37,11 +37,13 @@ local function entry(key, glyph, title, detail, active, onClick)
     ui.glyph({ name = glyph, size = 16, color = "on_surface" }),
     ui.column({ flexGrow = 1, gap = 1 }, {
       label(title, { fontSize = 12, maxWidth = 200 }),
-      detail and label(detail, { fontSize = 10, color = "on_surface/0.6" }) or nil,
+      detail and label(detail, { fontSize = 10, color = "on_surface/0.8" }) or nil,
     }),
     active and ui.glyph({ name = "check", size = 14, color = "on_surface" }) or nil,
   })
 end
+
+local HEAD = 78 -- padding, title row and the gap under it
 
 ---------------------------------------------------------------- sound
 local function percent(v)
@@ -76,12 +78,12 @@ local function sound()
       table.insert(rows, volumeRow("master", percent(s.volume), s.mute, "pactl set-sink-volume @DEFAULT_SINK@", "pactl set-sink-mute @DEFAULT_SINK@ toggle"))
     end
   end
-  table.insert(rows, label("Output", { key = "h-out", fontSize = 11, color = "on_surface/0.6" }))
+  table.insert(rows, label("Output", { key = "h-out", fontSize = 11, color = "on_surface/0.8" }))
   for _, s in data.sinks or {} do
     table.insert(rows, entry("sink" .. s.index, "device-speaker", s.description or s.name, nil, s.name == data.default,
       function() act("pactl set-default-sink " .. quote(s.name)) end))
   end
-  if #(data.inputs or {}) > 0 then table.insert(rows, label("Applications", { key = "h-app", fontSize = 11, color = "on_surface/0.6" })) end
+  if #(data.inputs or {}) > 0 then table.insert(rows, label("Applications", { key = "h-app", fontSize = 11, color = "on_surface/0.8" })) end
   for _, i in data.inputs or {} do
     table.insert(rows, label((i.properties or {})["application.name"] or "Application", { key = "n" .. i.index, fontSize = 12 }))
     table.insert(rows, volumeRow("in" .. i.index, percent(i.volume), i.mute, "pactl set-sink-input-volume " .. i.index,
@@ -197,17 +199,32 @@ local function bluetooth()
 end
 
 ---------------------------------------------------------------- shape
-local C = { data = {}, label = label, entry = entry, sh = sh, quote = quote, toggleBoost = tree.toggleBoost }
+local C = { data = {}, head = HEAD, label = label, entry = entry, sh = sh, quote = quote, toggleBoost = tree.toggleBoost }
 local V = makeViews(C)
-local function tabbed(load, draw, size, tab)
-  return { size = size, load = load, draw = function()
+-- Menus are as tall as what they list, between a floor and the view's full size; nil while still loading.
+local function listHeight(count, row, extra, most)
+  return math.clamp(HEAD + count * (row + 6) + (extra or 0), 150, most)
+end
+
+local function tabbed(load, draw, size, tab, height)
+  return { size = size, load = load, height = height, draw = function()
     local title, toggle, rows = draw()
     return title, toggle, rows, "noctalia msg panel-open control-center " .. tab
   end }
 end
-V.audio = tabbed(loadSound, sound, { 340, 430 }, "audio")
-V.network = tabbed(loadWifi, wifi, { 340, 460 }, "network")
-V.bluetooth = tabbed(loadBluetooth, bluetooth, { 320, 340 }, "bluetooth")
+V.audio = tabbed(loadSound, sound, { 340, 430 }, "audio", function()
+  if not data.sinks then return nil end
+  local inputs = #(data.inputs or {})
+  return listHeight(#data.sinks, 40, 82 + (if inputs > 0 then 22 + inputs * 62 else 0), 430)
+end)
+V.network = tabbed(loadWifi, wifi, { 340, 460 }, "network", function()
+  if not data.networks then return nil end
+  return listHeight(math.max(#data.networks, 1), 52, if asking then 44 else 0, 460)
+end)
+V.bluetooth = tabbed(loadBluetooth, bluetooth, { 320, 340 }, "bluetooth", function()
+  if not data.devices then return nil end
+  return listHeight(math.max(#data.devices, 1), 52, 0, 440)
+end)
 
 -- "tray:<key>" is the tray view with an argument.
 local function view()
@@ -216,34 +233,119 @@ local function view()
 end
 local layout = nil
 local FILLET, ROUND = 14, 22
+local OPACITY = 0.82 -- of the panel; the same as PANEL
 local grown = 0 -- how far open the shape currently is, 0..1
+local shownH, wantedH = nil, nil -- the panel's height now, and the one its content asks for
+local heights = {} -- last known height per menu, used while it loads
+local shapeKey, shapeSeen = nil, 0 -- the outline drawn once the menu is at rest, and since when
 local from = 0
 
-local CARD, PANEL, LINE = "surface/0.62", "surface/0.68", "on_surface/0.12"
+local CARD, PANEL, LINE = "surface/0.76", "surface/0.82", "on_surface/0.14"
 
 -- The curved joints are small images in the current theme colours.
 local color, ink = noctalia.getColor("surface") or "#1c1a0c", noctalia.getColor("on_surface") or "#fff7e9"
--- With `behind` (the rest of the square) the image also stands in for the sidebar card under the joint:
--- drawing the joint on top of the card would darken the shared part.
-local function fillet(name, area, arc, behind)
-  local file = noctalia.pluginDataDir() .. "/joint-" .. name .. "-" .. string.sub(color, 2) .. string.sub(ink, 2) .. ".svg"
+-- One per size, so the outline stays one unit wide however small the gap between two cards makes the joint.
+local joints = {}
+local function fillet(side, size)
+  local key = side .. size
+  if joints[key] then return joints[key] end
+  local sw = 56 / size
+  local h, r = sw / 2, 56 - sw / 2
+  local area, arc
+  if side == "upper" then
+    area, arc = "M56 0 L56 56 L0 56 A56 56 0 0 0 56 0 Z", "M0 " .. r .. " A" .. r .. " " .. r .. " 0 0 0 " .. r .. " 0"
+  else
+    area, arc = "M56 56 L56 0 L0 0 A56 56 0 0 1 56 56 Z", "M0 " .. h .. " A" .. r .. " " .. r .. " 0 0 1 " .. r .. " 56"
+  end
+  local file = noctalia.pluginDataDir() .. "/joint-" .. key .. "-" .. string.sub(color, 2) .. string.sub(ink, 2) .. ".svg"
   noctalia.writeFile(file, '<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56">'
-    .. (if behind then '<path d="' .. behind .. '" fill="' .. color .. '" fill-opacity="0.62"/>' else "")
-    .. '<path d="' .. area .. '" fill="' .. color .. '" fill-opacity="0.68"/>'
-    .. '<path d="' .. arc .. '" fill="none" stroke="' .. ink .. '" stroke-opacity="0.12" stroke-width="4"/></svg>')
+    .. '<path d="' .. area .. '" fill="' .. color .. '" fill-opacity="' .. OPACITY .. '"/>'
+    .. '<path d="' .. arc .. '" fill="none" stroke="' .. ink .. '" stroke-opacity="0.14" stroke-width="' .. sw .. '"/></svg>')
+  joints[key] = file
   return file
 end
-local UPPER_AREA, UPPER_ARC = "M56 0 L56 56 L0 56 A56 56 0 0 0 56 0 Z", "M0 54 A54 54 0 0 0 54 0"
-local LOWER_AREA, LOWER_ARC = "M56 56 L56 0 L0 0 A56 56 0 0 1 56 56 Z", "M0 2 A54 54 0 0 1 54 56"
-local UPPER = fillet("upper", UPPER_AREA, UPPER_ARC)
-local LOWER = fillet("lower", LOWER_AREA, LOWER_ARC)
-local UPPER_ON_CARD = fillet("upper-card", UPPER_AREA, UPPER_ARC, "M0 0 L56 0 A56 56 0 0 1 0 56 Z")
-local LOWER_ON_CARD = fillet("lower-card", LOWER_AREA, LOWER_ARC, "M0 0 A56 56 0 0 1 56 56 L0 56 Z")
+
+-- Where the panel runs flush with its card, this fills in the panel's rounded corner next to the card.
+local function corner(side)
+  if joints[side] then return joints[side] end
+  local sw = 56 / ROUND
+  local area, y
+  if side == "flush-top" then area, y = "M0 56 A56 56 0 0 1 56 0 L0 0 Z", sw / 2
+  else area, y = "M0 0 A56 56 0 0 0 56 56 L0 56 Z", 56 - sw / 2 end
+  local file = noctalia.pluginDataDir() .. "/joint-" .. side .. "-" .. string.sub(color, 2) .. string.sub(ink, 2) .. ".svg"
+  noctalia.writeFile(file, '<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56">'
+    .. '<path d="' .. area .. '" fill="' .. color .. '" fill-opacity="' .. OPACITY .. '"/>'
+    .. '<path d="M0 ' .. y .. ' L56 ' .. y .. '" fill="none" stroke="' .. ink .. '" stroke-opacity="0.14" stroke-width="' .. sw .. '"/></svg>')
+  joints[side] = file
+  return file
+end
+
+-- The whole shape at rest: the card's tab (from x0, between top and bottom) running into the panel (from
+-- edge to x1, between ptop and pbottom) through curved joints of size u above and l below. Where the panel is
+-- flush with the tab, top == ptop or bottom == pbottom, the outline runs straight through.
+local function outline(x0, edge, x1, top, bottom, ptop, pbottom, u, l, round)
+  local function px(v) return math.floor(v + 0.5) end
+  x0, edge, x1, top, bottom, ptop, pbottom = px(x0), px(edge), px(x1), px(top), px(bottom), px(ptop), px(pbottom)
+  local flushTop, flushBottom = top <= ptop, bottom >= pbottom
+  local oy = math.min(top, ptop)
+  local W, H = x1 - x0, math.max(bottom, pbottom) - oy
+  local E, X = edge - x0, W
+  local t1, b1, t2, b2 = top - oy + 0.5, bottom - oy - 0.5, ptop - oy + 0.5, pbottom - oy - 0.5
+  local rc = math.floor(math.min(round, (bottom - top) / 2))
+  local rp = math.floor(math.min(ROUND, (pbottom - ptop) / 2, (x1 - edge) / 2))
+  local d = {}
+  local function add(...) table.insert(d, table.concat({ ... }, " ")) end
+  local function arc(r, sweep, x, y) add("A", r, r, 0, 0, sweep, x, y) end
+  add("M", 0.5, t1 + rc)
+  arc(rc, 1, 0.5 + rc, t1)
+  if flushTop then
+    add("L", X - 0.5 - rp, t1)
+    arc(rp, 1, X - 0.5, t1 + rp)
+  else
+    if u > 0 then
+      add("L", E - u, t1)
+      arc(u + 0.5, 0, E + 0.5, t1 - 0.5 - u)
+    else
+      add("L", E + 0.5, t1)
+    end
+    add("L", E + 0.5, t2 + rp)
+    arc(rp, 1, E + 0.5 + rp, t2)
+    add("L", X - 0.5 - rp, t2)
+    arc(rp, 1, X - 0.5, t2 + rp)
+  end
+  if flushBottom then
+    add("L", X - 0.5, b1 - rp)
+    arc(rp, 1, X - 0.5 - rp, b1)
+  else
+    add("L", X - 0.5, b2 - rp)
+    arc(rp, 1, X - 0.5 - rp, b2)
+    add("L", E + 0.5 + rp, b2)
+    arc(rp, 1, E + 0.5, b2 - rp)
+    if l > 0 then
+      add("L", E + 0.5, b1 + 0.5 + l)
+      arc(l + 0.5, 0, E - l, b1)
+    else
+      add("L", E + 0.5, b1)
+    end
+  end
+  add("L", 0.5 + rc, b1)
+  arc(rc, 1, 0.5, b1 - rc)
+  add("Z")
+  local path = table.concat(d, " ")
+  local key = table.concat({ W, H, E, t1, b1, t2, b2, u, l }, "_")
+  local file = noctalia.pluginDataDir() .. "/shape-" .. key .. "-" .. string.sub(color, 2) .. string.sub(ink, 2) .. ".svg"
+  if not noctalia.fileExists(file) then
+    noctalia.writeFile(file, '<svg xmlns="http://www.w3.org/2000/svg" width="' .. W .. '" height="' .. H .. '" viewBox="0 0 ' .. W .. " " .. H
+      .. '"><path d="' .. path .. '" fill="' .. color .. '" fill-opacity="' .. OPACITY .. '" stroke="' .. ink .. '" stroke-opacity="0.14" stroke-width="1"/></svg>')
+  end
+  return { key = key, path = file, x = x0, y = oy, w = W, h = H }
+end
 
 local function dismiss() noctalia.state.set("menuDismiss", noctalia.nowMs()) end
 local function lerp(a, b, p) return a + (b - a) * p end
 
 local function animate(start)
+  if start == 0 then shownH, shapeKey = nil, nil end
   from, t = start, 0
   layer.setNeedsFrameTick(true)
 end
@@ -251,9 +353,9 @@ end
 local function content()
   local v, arg = view()
   -- A view that brings its whole interface along.
-  if v.tree then return { v.tree() or label("Looking…", { color = "on_surface/0.6" }) } end
+  if v.tree then return { v.tree() or label("Looking…", { color = "on_surface/0.8" }) } end
   local title, toggle, rows, gear, fixed, reveal = v.draw(arg)
-  if #rows == 0 then table.insert(rows, label("Looking…", { color = "on_surface/0.6" })) end
+  if #rows == 0 then table.insert(rows, label("Looking…", { color = "on_surface/0.8" })) end
   local head = { label(title, { fontSize = 15, flexGrow = 1, maxWidth = 220 }) }
   if toggle then table.insert(head, toggle) end
   if gear then
@@ -310,27 +412,38 @@ render = function()
   local cardTop, cardBottom = owner.y, owner.y + owner.h
   local cardRound = 17.6 * k
   local cx = spot.x + spot.w / 2
-  local curve = if spot.full then cardRound else 14
   local iw = spot.w
-  local left, top, bottom = spot.x, spot.y, spot.y + spot.h
-  -- A tab that would leave only a sliver of the card beside, above or below it takes that edge of the card.
-  if left - 10 < 6 then left = 10 end
-  if top - cardTop < FILLET + 6 then top = cardTop curve = cardRound end
-  if cardBottom - bottom < FILLET + 6 then bottom = cardBottom curve = cardRound end
+  local reach = math.clamp(e * 2.6, 0, 1) -- first the icon stretches into its whole card
+  local g = math.clamp((e - 0.12) / 0.88, 0, 1.06) -- then the panel swells out of it
+  -- The tab always ends up as the whole card: a tab cut out of part of a card leaves slivers around it.
+  local left, top, bottom = lerp(spot.x, 10, reach), lerp(spot.y, cardTop, reach), lerp(spot.y + spot.h, cardBottom, reach)
+  local curve = lerp(if spot.full then cardRound else 14, cardRound, reach)
+  -- A curved joint has to fit in the gap to the neighbouring card.
+  local above, below = FILLET, FILLET
+  for i, other in layout.cards do
+    if i ~= spot.card then
+      if other.y + other.h <= cardTop + 0.5 then above = math.min(above, cardTop - other.y - other.h) end
+      if other.y >= cardBottom - 0.5 then below = math.min(below, other.y - cardBottom) end
+    end
+  end
 
   local v, arg = view()
   local W = v.size[1]
-  local H = math.min(v.height and v.height(arg) or v.size[2], floor - 10)
+  local asked = v.height and v.height(arg)
+  if asked then heights[menu.kind] = asked end
+  -- At least tall enough to leave a joint above and below the card it comes out of.
+  wantedH = math.min(math.max(asked or heights[menu.kind] or v.size[2], owner.h + 2 * FILLET + 12), floor - 10)
+  if not shownH or t < OPEN / 3 then shownH = wantedH end
+  if math.abs(shownH - wantedH) > 0.5 then layer.setNeedsFrameTick(true) end
+  local H = shownH
   -- The panel sits level with the clicked spot, as far as the screen allows.
-  local fy1 = math.clamp((top + bottom) / 2 - H / 2, 10, floor - H)
+  local fy1 = math.clamp((cardTop + cardBottom) / 2 - H / 2, 10, floor - H)
   local fy2 = fy1 + H
   -- Too close for a curved joint: run flush with the panel.
-  local joinedTop, joined = top - fy1 < FILLET + 6, fy2 - bottom < FILLET + 6
-  if joinedTop then top = fy1 end
-  if joined then bottom = fy2 end
+  local joinedTop, joined = cardTop - fy1 < FILLET + 6, fy2 - cardBottom < FILLET + 6
+  if joinedTop then top = lerp(spot.y, fy1, reach) end
+  if joined then bottom = lerp(spot.y + spot.h, fy2, reach) end
 
-  local reach = math.clamp(e * 2.6, 0, 1) -- first the icon stretches to the edge
-  local g = math.clamp((e - 0.12) / 0.88, 0, 1.06) -- then the panel swells out of it
   local right = lerp(cx + iw / 2, edge, reach)
   local w = W * g
   local ptop = if joinedTop then top else lerp(top, fy1, g)
@@ -338,13 +451,28 @@ render = function()
   local open = w > 2
   local tabbed = e > 0.04
 
-  local f = FILLET * math.clamp(g * 4, 0, 1)
-  local upper = if open and not joinedTop and top - ptop >= f + 1 then math.floor(f + 0.5) else 0
-  local lower = if open and not joined and pbottom - bottom >= f + 1 then math.floor(f + 0.5) else 0
+  local swell = math.clamp(g * 4, 0, 1)
+  local function joint(room, fits)
+    local size = math.floor(math.min(FILLET, room) * swell + 0.5)
+    return if open and reach >= 1 and size >= 2 and fits >= size + 1 then size else 0
+  end
+  local upper = if joinedTop then 0 else joint(above, top - ptop)
+  local lower = if joined then 0 else joint(below, pbottom - bottom)
 
-  -- Joints that lie over the card replace that square of it.
-  local upperOnCard = upper > 0 and top - upper >= cardTop and top <= cardBottom
-  local lowerOnCard = lower > 0 and bottom >= cardTop and bottom + lower <= cardBottom
+  -- At rest the tab, panel and joints are one outline in one image, so there is nothing to seam. It is first
+  -- laid in invisibly, to be loaded before it takes over from the moving pieces.
+  local rest = open and not closing and p >= 1 and reach >= 1 and math.abs(shownH - wantedH) <= 0.5
+  local shape = nil
+  if rest then
+    shape = outline(10, edge, edge + w, top, bottom, ptop, pbottom, upper, lower, cardRound)
+    if shape.key ~= shapeKey then
+      shapeKey, shapeSeen = shape.key, noctalia.nowMs()
+      noctalia.runAsync({ "sleep", "0.15" }, function() render() end)
+    end
+  else
+    shapeKey = nil
+  end
+  local solid = shape ~= nil and noctalia.nowMs() - shapeSeen >= 120
 
   pieces, flow = {}, 0
   put(ui.column, "away", 0, 0, menu.sw, menu.sh, { onClick = dismiss }, {})
@@ -356,32 +484,33 @@ render = function()
   end
   if tabbed then
     card("card-left", 10, cardTop, left, cardBottom)
-    if upperOnCard then
-      card("card-top", left, cardTop, edge, top - upper)
-      card("card-top-near", left, top - upper, edge - upper, top)
-    else
-      card("card-top", left, cardTop, edge, top)
-    end
+    card("card-top", left, cardTop, edge, top)
     card("card-right", right, math.max(top, cardTop), edge, math.min(bottom, cardBottom))
-    if lowerOnCard then
-      card("card-bottom-near", left, bottom, edge - lower, bottom + lower)
-      card("card-bottom", left, bottom + lower, edge, cardBottom)
-    else
-      card("card-bottom", left, bottom, edge, cardBottom)
-    end
+    card("card-bottom", left, bottom, edge, cardBottom)
   else
     card("card-whole", 10, cardTop, edge, cardBottom)
   end
 
-  if tabbed then
+  if tabbed and not solid then
     local far = if open then edge + ROUND else right
     local near = if open then edge else right
+    local middle = math.floor((top + bottom) / 2)
     slice("tab", left, top, near, bottom, left, top, far, bottom, PANEL, curve)
     -- Under the joints the tab's outline gives way to their curves.
-    slice("tab-line", left, top, near - upper, bottom, left, top, far, bottom, nil, curve)
+    slice("tab-line", left, top, near - upper, middle, left, top, far, bottom, nil, curve)
+    slice("tab-line-low", left, middle, near - lower, bottom, left, top, far, bottom, nil, curve)
   end
 
-  if open then
+  if shape then
+    put(ui.image, "shape", shape.x, shape.y, shape.w, shape.h, { path = shape.path, fit = "stretch", opacity = if solid then 1 else 0 })
+  end
+
+  -- The button that opened the menu stays marked inside its card.
+  if tabbed and not spot.full then
+    put(ui.column, "chosen", spot.x + 2, spot.y + 1, spot.w - 4, spot.h - 2, { fill = "on_surface/0.1", radius = 11, opacity = reach }, {})
+  end
+
+  if open and not solid then
     local radius = math.clamp(w / 2, 0, ROUND)
     local jt, jb = top - upper, bottom + lower
     slice("panel", edge, ptop, edge + w, pbottom, edge, ptop, edge + w, pbottom, PANEL, radius)
@@ -389,8 +518,14 @@ render = function()
     line("line-main", edge + ROUND, ptop, edge + w, pbottom)
     line("line-top", edge, ptop, edge + math.min(ROUND, w), math.max(ptop, jt))
     line("line-bottom", edge, math.min(pbottom, jb), edge + math.min(ROUND, w), pbottom)
-    if upper > 0 then put(ui.image, "upper", edge - upper, math.floor(top + 0.5) - upper, upper, upper, { path = if upperOnCard then UPPER_ON_CARD else UPPER, fit = "stretch" }) end
-    if lower > 0 then put(ui.image, "lower", edge - lower, math.floor(bottom + 0.5), lower, lower, { path = if lowerOnCard then LOWER_ON_CARD else LOWER, fit = "stretch" }) end
+    if reach >= 1 and radius >= ROUND then
+      if joinedTop then put(ui.image, "flush-top", edge, math.floor(ptop + 0.5), ROUND, ROUND, { path = corner("flush-top"), fit = "stretch" }) end
+      if joined then put(ui.image, "flush-bottom", edge, math.floor(pbottom + 0.5) - ROUND, ROUND, ROUND, { path = corner("flush-bottom"), fit = "stretch" }) end
+    end
+    if upper > 0 then put(ui.image, "upper", edge - upper, math.floor(top + 0.5) - upper, upper + 0.7, upper, { path = fillet("upper", upper), fit = "stretch" }) end
+    if lower > 0 then put(ui.image, "lower", edge - lower, math.floor(bottom + 0.5), lower + 0.7, lower, { path = fillet("lower", lower), fit = "stretch" }) end
+  end
+  if open then
     put(ui.column, "inside", edge, ptop, w, pbottom - ptop, { clip = true, align = "start" }, {
       ui.column({ key = "body", width = W / 1.1, height = H / 1.1, padding = 14, gap = 10, translateY = (fy1 - ptop) / 1.1,
         opacity = math.clamp((g - 0.5) * 2, 0, 1) }, if g > 0.35 then content() else {}),
@@ -436,9 +571,14 @@ function onIpc(event, payload)
 end
 
 function onFrameTick(delta)
-  t += math.min(tonumber(delta) or 16, 34)
+  local step = math.min(tonumber(delta) or 16, 34)
+  t += step
+  if shownH and wantedH then
+    shownH += (wantedH - shownH) * math.min(step / 60, 1)
+    if math.abs(wantedH - shownH) <= 0.5 then shownH = wantedH end
+  end
   render()
-  if t >= (if closing then CLOSE else OPEN) then
+  if t >= (if closing then CLOSE else OPEN) and (closing or shownH == wantedH) then
     layer.setNeedsFrameTick(false)
     if closing then noctalia.state.set("islandDone", menu.id) end
   end

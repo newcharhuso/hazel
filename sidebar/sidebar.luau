@@ -2,24 +2,13 @@
 -- Card stacked cards. Colours are palette roles, so themes carry over.
 local tree = require("./lib/tree.luau")
 local N = tree.node
+local system = require("./lib/system.luau")
+local HOURS = if system.hour24() then "%H" else "%I"
 local FONT = "JetBrainsMono NF SemiBold"
-local CARD, LINE, SOFT = "surface/0.62", "on_surface/0.12", "on_surface/0.09"
+local CARD, LINE, SOFT = "surface/0.76", "on_surface/0.14", "on_surface/0.11"
 local output = layer.outputName() or ""
 local S = {}
 local K = 1
-
--- ui constructors that scale every size by this monitor's factor.
-local SIZES = { width = true, height = true, radius = true, gap = true, padding = true, paddingH = true,
-  paddingV = true, minWidth = true, minHeight = true, maxWidth = true, size = true, fontSize = true }
-local U = {}
-for _, kind in { "column", "row", "box", "image", "glyph", "label", "spacer" } do
-  U[kind] = function(props, children)
-    for key, value in props do
-      if SIZES[key] then props[key] = math.floor(value * K + 0.5) end
-    end
-    return ui[kind](props, children)
-  end
-end
 
 local function sh(cmd) noctalia.runAsync(cmd) end
 -- Wheel and two-finger scroll. The tile is drawn as usual, with an invisible scroll view laid over it. Only
@@ -77,18 +66,6 @@ end
 
 local function R(v) return math.floor(v * K + 0.5) end
 
-local bare = false -- set while a card's contents are drawn without its surface, during the mode change
-
-local function card(props, children)
-  if not bare then props.fill, props.radius, props.border, props.borderWidth = CARD, 16, LINE, 1 end
-  return U.column(props, children)
-end
-
-local function text(value, size, extra)
-  local p = { text = value, fontSize = size, fontFamily = FONT, color = "on_surface", maxLines = 1 }
-  for k, v in extra or {} do p[k] = v end
-  return U.label(p)
-end
 local function T(value, size, extra)
   local p = { text = value, fontSize = size, fontFamily = FONT, color = "on_surface", maxLines = 1 }
   for k, v in extra or {} do p[k] = v end
@@ -104,6 +81,13 @@ local function compactList(list)
   return out
 end
 
+-- Every card below is plain data plus its height and clickable spots, so a menu can grow out of it.
+-- Sizes are before scaling; spot positions are in scaled UI units from the card's top left (x from the middle).
+local function spot(list, kind, cx, y, w, h)
+  table.insert(list, { kind = kind, cx = cx, y = y, w = w, h = h })
+end
+local function wide(list, kind, y, h) table.insert(list, { kind = kind, full = true, y = y, h = h }) end
+
 local function launch(app)
   return function()
     if #app.windows == 0 then
@@ -118,55 +102,69 @@ local function launch(app)
 end
 
 local function circle(app, size)
-  local running = #app.windows > 0
+  local running = #app.windows > 0 or app.tray ~= nil -- with a window, or in the background
   local inner
   if app.icon then
-    inner = U.image({ path = app.icon, width = size * 0.5, height = size * 0.5, fit = "contain", opacity = if running then 1 else 0.55 })
+    inner = N("image", { path = app.icon, width = size * 0.5, height = size * 0.5, fit = "contain", opacity = if running then 1 else 0.8 })
   else
-    inner = text(string.upper(string.sub(app.id, 1, 1)), 14)
+    inner = T(string.upper(string.sub(app.id, 1, 1)), 14)
   end
-  return U.column({ key = app.id, width = size, height = size, radius = size / 2, align = "center", justify = "center",
-    fill = if app.active then "on_surface/0.16" elseif running then SOFT else "on_surface/0",
-    border = if running then "on_surface/0.28" else LINE, borderWidth = 1, tooltip = app.id, onClick = launch(app) }, { inner })
+  local node = N("column", { key = app.id, width = size, height = size, radius = size / 2, align = "center", justify = "center", gap = 2,
+    fill = if app.active then "on_surface/0.2" elseif running then SOFT else "on_surface/0",
+    border = if running then "on_surface/0.32" else LINE, borderWidth = 1, tooltip = app.id, act = "app:" .. app.id }, {
+    N("box", { key = "above", width = 4, height = 4 }),
+    inner,
+    -- The dot under the icon says it is running.
+    N("box", { key = "running", width = 4, height = 4, radius = 2, fill = if running then "primary" else "on_surface/0" }),
+  })
+  if not app.tray then return node end
+  -- It has a tray item too: right click offers that menu, and left click its action while no window is open.
+  return { k = "tray", id = app.tray, tip = app.id, act = "tray:" .. app.tray, app = "app:" .. app.id, w = size, h = size, c = node }
 end
 
 local function dot(size, i)
-  return U.column({ key = "dot" .. i, width = size, height = size, align = "center", justify = "center" }, {
-    U.box({ width = 4, height = 4, radius = 2, fill = "on_surface/0.3" }),
+  return N("column", { key = "dot" .. i, width = size, height = size, align = "center", justify = "center" }, {
+    N("box", { width = 4, height = 4, radius = 2, fill = "on_surface/0.3" }),
   })
 end
 
 local function dock(compact)
   local apps = S.apps or {}
+  local spots = {}
+  local function mark(app, cx, y, size)
+    if app.tray then spot(spots, "tray:" .. app.tray, cx, y, R(size), R(size)) end
+  end
   if compact then
     local list = {}
-    for _, app in apps do table.insert(list, circle(app, 32)) end
-    return card({ key = "dock", gap = 8, paddingV = 8, align = "center" }, list)
+    for i, app in apps do
+      table.insert(list, circle(app, 32))
+      mark(app, 0, R(8) + (i - 1) * (R(32) + R(8)), 32)
+    end
+    local n = math.max(#apps, 1)
+    return { key = "dock", h = 2 * R(8) + n * R(32) + (n - 1) * R(8),
+      node = surface({ key = "dock", gap = 8, paddingV = 8, align = "center" }, list), spots = spots }
   end
   local rows = {}
   local count = math.max(9, math.ceil(#apps / 3) * 3)
   for first = 1, count, 3 do
     local cells = {}
+    local row = (first - 1) // 3
     for i = first, first + 2 do
       table.insert(cells, if apps[i] then circle(apps[i], 44) else dot(44, i))
+      if apps[i] then mark(apps[i], (i - first - 1) * (R(44) + R(12)), R(12) + row * (R(44) + R(10)), 44) end
     end
-    table.insert(rows, U.row({ key = "row" .. first, gap = 12, justify = "center" }, cells))
+    table.insert(rows, N("row", { key = "row" .. first, gap = 12, justify = "center" }, cells))
   end
-  return card({ key = "dock", gap = 10, paddingV = 12 }, rows)
+  local n = count // 3
+  return { key = "dock", h = 2 * R(12) + n * R(44) + (n - 1) * R(10),
+    node = surface({ key = "dock", gap = 10, paddingV = 12 }, rows), spots = spots }
 end
-
--- Every card below is plain data plus its height and clickable spots, so a menu can grow out of it.
--- Sizes are before scaling; spot positions are in scaled UI units from the card's top left (x from the middle).
-local function spot(list, kind, cx, y, w, h)
-  table.insert(list, { kind = kind, cx = cx, y = y, w = w, h = h })
-end
-local function wide(list, kind, y, h) table.insert(list, { kind = kind, full = true, y = y, h = h }) end
 
 local function item(glyph, label, kind, tip, tint, scroll)
   local tile = N("column", { key = "item" .. tip, width = 40, height = 36, radius = 10, align = "center", justify = "center", gap = 1,
     act = kind, tooltip = tip }, compactList({
     N("glyph", { name = glyph, size = 16, color = tint or "on_surface" }),
-    label and T(label, 9, { color = "on_surface/0.7" }) or false,
+    label and T(label, 9, { color = "on_surface/0.85" }) or false,
   }))
   if not scroll then return tile end
   return { k = "scroll", id = tip, scroll = scroll, w = 40, h = if label then 40 else 36, c = tile, act = kind, tip = tip }
@@ -226,7 +224,7 @@ local function middle()
     spot(spots, kind, 0, y, R(40), R(height))
     y += R(height) + R(8)
   end
-  add("calendar", 46, N("column", { align = "center", act = "calendar" }, { T(os.date("%H"), 17), T(os.date("%M"), 17) }))
+  add("calendar", 46, N("column", { align = "center", act = "calendar" }, { T(os.date(HOURS), 17), T(os.date("%M"), 17) }))
   add("notifications", 36, bell())
   if S.media then
     add("media", 36, { k = "scroll", id = "art", scroll = "media", w = 32, h = 32, c = N("column", {}, { artwork(32) }), act = "media", tip = S.media.title })
@@ -275,16 +273,16 @@ local function weatherCard(withDays)
       N("glyph", { name = sky(w.code, w.day), size = 28, color = "on_surface" }),
       T(degrees(w.temp), 24),
     }),
-    N("row", { key = "place", justify = "center", height = 14 }, { T(w.place, 10, { maxWidth = 160, color = "on_surface/0.7" }) }),
+    N("row", { key = "place", justify = "center", height = 14 }, { T(w.place, 10, { maxWidth = 160, color = "on_surface/0.85" }) }),
   }
   if withDays then
     local cells = {}
     for i, d in w.days do
       table.insert(cells, N("column", { key = "day" .. i, width = 31, height = 56, align = "center", justify = "center", gap = 3 }, {
-        T(d.name, 9, { color = "on_surface/0.6" }),
+        T(d.name, 9, { color = "on_surface/0.8" }),
         N("glyph", { name = sky(d.code, true), size = 14, color = "on_surface" }),
         T(degrees(d.max), 9),
-        T(degrees(d.min), 9, { color = "on_surface/0.55" }),
+        T(degrees(d.min), 9, { color = "on_surface/0.72" }),
       }))
     end
     table.insert(rows, N("row", { key = "days", justify = "center", height = 60 }, cells))
@@ -330,7 +328,7 @@ local function clockFull()
   wide(spots, "calendar", 0, R(58))
   return { key = "clock", h = R(58), spots = spots, node = surface({ key = "clock", height = 58, justify = "center", paddingH = 12, act = "calendar" }, {
     N("row", { align = "center", gap = 4 }, {
-      T(os.date("%H:%M"), 29, { fontWeight = "light" }),
+      T(os.date(HOURS .. ":%M"), 29, { fontWeight = "light" }),
       N("spacer", { flexGrow = 1 }),
       N("column", { width = 40, height = 40, radius = 8, border = LINE, borderWidth = 1, align = "center", justify = "center" }, {
         T(os.date("%a"), 11), T(os.date("%d"), 12),
@@ -362,16 +360,36 @@ local function mediaFull()
         c = N("column", { width = 46, height = 46, align = "center", justify = "center" }, { artwork(46) }) },
       N("column", { gap = 2, flexGrow = 1 }, {
         T(m.title, 12, { maxWidth = 112 }),
-        T(m.artist, 12, { maxWidth = 112, color = "on_surface/0.6" }),
+        T(m.artist, 12, { maxWidth = 112, color = "on_surface/0.8" }),
       }),
     }),
   }) }
 end
 
+-- While something listens or watches, it shows first in the tray; pointing at the icon says who.
+local PRIVACY = {
+  { key = "mic", glyph = "microphone", title = "Microphone in use" },
+  { key = "camera", glyph = "video", title = "Camera in use" },
+  { key = "screen", glyph = "screen-share", title = "Screen being captured" },
+}
+local function listening()
+  local list = {}
+  for _, p in PRIVACY do
+    local who = (S.privacy or {})[p.key]
+    if who and #who > 0 then table.insert(list, { kind = "privacy:" .. p.key, glyph = p.glyph, title = p.title, who = who }) end
+  end
+  return list
+end
+
 local function tray(compact)
-  local list = S.tray or {}
-  if #list == 0 then return nil end
+  local list, alerts = S.tray or {}, listening()
+  if #list == 0 and #alerts == 0 then return nil end
   local tiles, kinds = {}, {}
+  for _, a in alerts do
+    table.insert(tiles, N("column", { key = a.kind, width = 40, height = 34, radius = 10, align = "center", justify = "center",
+      fill = "error/0.18", hover = a.kind }, { N("glyph", { name = a.glyph, size = 16, color = "error" }) }))
+    table.insert(kinds, a.kind)
+  end
   for _, entry in list do
     local inner = if entry.icon ~= "" then N("image", { path = entry.icon, width = 18, height = 18, fit = "contain" })
       else N("glyph", { name = "app-window", size = 16, color = "on_surface" })
@@ -384,14 +402,29 @@ local function tray(compact)
 end
 
 local function plugins(compact)
-  local tiles = {
-    item("download", nil, "downloads", "Downloads"),
-    item("device-mobile", nil, "phone", "Phone Connect"),
-    item(if S.charging then "battery-charging" else "battery-3", if S.battery then S.battery .. "%" else nil,
-      "battery", "Battery and power", nil, "power"),
-  }
-  return grid("plugins", tiles, { "downloads", "phone", "battery" }, compact, 36,
-    if compact then 2 else 4, if compact then 4 else 8)
+  local has = S.has or {}
+  local tiles, kinds = {}, {}
+  local function add(kind, tile) table.insert(tiles, tile) table.insert(kinds, kind) end
+  if has.downloads then add("downloads", item("download", nil, "downloads", "Downloads")) end
+  if has.phone then add("phone", item("device-mobile", nil, "phone", "Phone Connect")) end
+  add("battery", item(if not S.battery then "bolt" elseif S.charging then "battery-charging" else "battery-3",
+    if S.battery then S.battery .. "%" else nil, "battery", "Battery and power", nil, "power"))
+  return grid("plugins", tiles, kinds, compact, 36, if compact then 2 else 4, if compact then 4 else 8)
+end
+
+-- Do Not Disturb and caffeine (no idle locking); lit while on. They act at once, so they open no menu.
+local function toggles(compact)
+  local function tile(name, on, glyph, tip)
+    local node = item(glyph, nil, "toggle:" .. name, tip, if on then "on_primary" else "on_surface")
+    if on then node.p.fill = "primary" end
+    return node
+  end
+  local card_ = grid("toggles", {
+    tile("dnd", S.dnd, if S.dnd then "bell-off" else "bell", if S.dnd then "Do Not Disturb is on" else "Do Not Disturb"),
+    tile("caffeine", S.caffeine, "coffee", if S.caffeine then "Staying awake: idle locking is off" else "Keep awake"),
+  }, { "toggle:dnd", "toggle:caffeine" }, compact, 32, if compact then 2 else 4, if compact then 4 else 6)
+  card_.spots = {}
+  return card_
 end
 
 local function controls(compact)
@@ -419,7 +452,59 @@ local function controls(compact)
   return grid("controls", tiles, kinds, compact, 36, if compact then 0 else 2, if compact then 4 else 6)
 end
 
+local tipSpots = {} -- where each privacy icon sits, in screen pixels
+local pointing = nil
+local told = "" -- the popup as last published
+
+-- Publishes only changes: each one makes the popup be placed again.
+local function tell(tip)
+  local text = if tip.title then noctalia.json.encode(tip) else ""
+  if text == told then return end
+  told = text
+  noctalia.state.set("tip", tip)
+end
+
+local function showTip(kind)
+  local at = tipSpots[kind]
+  for _, a in listening() do
+    if a.kind == kind and at then
+      tell({ output = output, x = at.x, y = at.y, title = a.title, lines = a.who })
+      return
+    end
+  end
+  pointing = nil
+  tell({})
+end
+
+local function hover(kind)
+  return function(state)
+    if state == "true" then
+      pointing = kind
+      showTip(kind)
+    elseif pointing == kind then
+      pointing = nil
+      tell({})
+    end
+  end
+end
+
 local function handler(kind)
+  local id = string.match(kind, "^app:(.*)$")
+  if id then
+    for _, app in S.apps or {} do
+      if app.id == id then
+        if #app.windows == 0 and app.tray then
+          return function() noctalia.state.set("trayActivate", { key = app.tray, at = noctalia.nowMs() }) end
+        end
+        return launch(app)
+      end
+    end
+    return nil
+  end
+  local toggle = string.match(kind, "^toggle:(%a+)$")
+  if toggle then
+    return function() noctalia.state.set("toggle", { kind = toggle, at = noctalia.nowMs() }) end
+  end
   local ws = string.match(kind, "^ws:(%d+)$")
   if ws then
     return function() noctalia.runAsync({ "hyprctl", "dispatch", "hl.dsp.focus({ workspace = " .. ws .. " })" }) end
@@ -434,7 +519,7 @@ local function wrap(node, child)
     return ui.column({ key = "wrap" .. node.id, width = w, height = h, clip = true, align = "stretch" }, {
       child,
       ui.column({ key = "over" .. node.id, height = h, translateY = -h, align = "stretch" }, {
-        tree.trayButton(node.id, node.tip, handler(node.act)),
+        tree.trayButton(node.id, node.tip, handler(node.act), node.app and handler(node.app)),
       }),
     })
   end
@@ -458,12 +543,6 @@ end
 
 -- A card's contents alone, at the size they were laid out for.
 local function contents(c)
-  if c.apps then
-    bare = true
-    local node = dock(c.compact)
-    bare = false
-    return node
-  end
   local node = table.clone(c.node)
   node.p = table.clone(c.node.p)
   node.p.fill, node.p.border, node.p.borderWidth = nil, nil, nil
@@ -535,13 +614,19 @@ local function render()
   local height = math.floor(((view.h or 1200) - 20) / 1.1)
   local gap = R(6)
   local apps = S.apps or {}
-  local dockH = if compact then R(8) * 2 + #apps * R(32) + math.max(#apps - 1, 0) * R(8)
-    else R(12) * 2 + math.max(3, math.ceil(#apps / 3)) * R(44) + (math.max(3, math.ceil(#apps / 3)) - 1) * R(10)
-  local dockCard = { key = "dock", h = dockH, real = dock(compact), apps = true, compact = compact }
+  local dockCard = dock(compact)
 
   local top = if compact then compactList({ dockCard, workspaces(true) or false })
     else compactList({ clockFull(), dockCard, workspaces(false) or false, notifyFull(), mediaFull() or false })
-  local bottom = compactList({ tray(compact) or false, plugins(compact), controls(compact) })
+  local bottom = compactList({ tray(compact) or false, toggles(compact), plugins(compact), controls(compact) })
+  if compact then
+    -- On a short screen the toggles give way before cards would run into each other.
+    local need = 0
+    for _, list in { top, bottom } do for _, c in list do need += c.h + gap end end
+    if need + middle().h > height then
+      for i, c in bottom do if c.key == "toggles" then table.remove(bottom, i) break end end
+    end
+  end
 
   local y = 0
   for _, c in top do c.y = y y += c.h + gap end
@@ -596,7 +681,7 @@ local function render()
     if space > 0 then table.insert(children, ui.box({ key = "space-" .. c.key, height = space })) end
     local away = open.output == output and open.card == c.key
     local inner = nil
-    if not away then inner = c.real or tree.build(c.node, K, handler, wrap) end
+    if not away then inner = tree.build(c.node, K, handler, wrap, hover) end
     table.insert(children, ui.column({ key = "slot-" .. c.key, height = c.h, width = side / 1.1, align = "stretch" }, if inner then { inner } else {}))
     at += space + c.h
     if c.node then
@@ -606,7 +691,11 @@ local function render()
         local w = if s.full then side else math.min(44 * K, side - 4)
         local h = s.h * 1.1
         local x = if s.full then 10 else 10 + side / 2 + s.cx * 1.1 - w / 2
-        table.insert(layout.spots, { kind = s.kind, card = c.key, x = x, y = py + s.y * 1.1, w = w, h = h, full = s.full })
+        if string.find(s.kind, "^privacy:") then
+          tipSpots[s.kind] = { x = 10 + side + 8, y = py + s.y * 1.1 + h / 2 } -- pointed at, never clicked: no menu
+        else
+          table.insert(layout.spots, { kind = s.kind, card = c.key, x = x, y = py + s.y * 1.1, w = w, h = h, full = s.full })
+        end
       end
     end
   end
@@ -616,6 +705,7 @@ local function render()
     noctalia.state.set("layout." .. output, layout)
   end
   layer.render(ui.column({ gap = 0, flexGrow = 1, align = "start" }, children))
+  if pointing then showTip(pointing) end -- keeps it current, and removes it once its icon is gone
 end
 
 redraw = render
@@ -638,7 +728,7 @@ local function watch(key, name)
   end)
 end
 watch("view." .. output, "view")
-for _, k in { "reveal", "openMenu", "tray", "apps", "media", "battery", "charging", "spaces", "unread", "weather" } do watch(k, k) end
+for _, k in { "reveal", "openMenu", "tray", "apps", "media", "battery", "charging", "spaces", "unread", "weather", "has", "dnd", "caffeine", "privacy" } do watch(k, k) end
 
 noctalia.setUpdateInterval(1000)
 function update()

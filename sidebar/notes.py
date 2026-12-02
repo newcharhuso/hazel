@@ -4,7 +4,7 @@
 Noctalia only saves its own history when a keyring is running, and offers plugins no way to read it.
 The list is kept in the runtime directory: private to the user, in memory, gone at reboot.
 """
-import ctypes, json, os, signal, subprocess, time
+import ctypes, json, os, signal, subprocess, threading, time
 
 PATH = os.path.join(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"), "hazel-notifications.json")
 MATCH = "type='method_call',interface='org.freedesktop.Notifications',member='Notify'"
@@ -37,6 +37,14 @@ def record(message):
     return True
 
 
+def follow_parent(parent=os.getppid()):
+    """Ends with whatever started this, even if that was killed; busctl then goes with us."""
+    while os.getppid() == parent:
+        time.sleep(5)
+    os._exit(0)
+
+
+threading.Thread(target=follow_parent, daemon=True).start()
 bus = subprocess.Popen(["busctl", "--user", "monitor", "--json=short", "--match=" + MATCH],
                        stdout=subprocess.PIPE, text=True, preexec_fn=die_with_parent)
 for line in bus.stdout:

@@ -1,18 +1,11 @@
 --!nonstrict
 -- Collects windows, per-monitor tiling, media art, network speed and battery.
 local SLOTS = 4
--- Per-monitor size factors that replace the automatic one.
-local OVERRIDE = { ["HDMI-A-1"] = 1.0 }
+local system = require("./lib/system.luau")
+-- Per-monitor size factors that replace the automatic one ("scale" in the user's config).
+local OVERRIDE = system.config().scale or {}
 local WIDE, NARROW = 196, 48
-local PINNED = {
-  { id = "steam", class = "steam" },
-  { id = "kitty", class = "kitty" },
-  { id = "cachyos-pi", class = "cachyos-pi" },
-  { id = "Nuvio", class = "com-nuvio-app-MainKt" },
-  { id = "dev.noctalia.luciole", class = "dev.noctalia.luciole" },
-  { id = "helium", class = "helium" },
-  { id = "com.heroicgameslauncher.hgl", class = "heroic" },
-}
+local PINNED = system.config().pinned or {}
 
 local slots = {}
 local icons = {}
@@ -47,6 +40,30 @@ local function spaces(clients, monitors, workspaces, rules)
     result[m.name] = list
   end
   noctalia.state.set("spaces", result)
+end
+
+-- A program with both a dock icon and a tray item shows only in the dock, which then also offers the item's
+-- action and menu. Names differ between the two ("spotify" / "spotify-client"), so compare them loosely.
+local lastApps, lastTray = {}, {}
+local function plain(s) return (string.gsub(string.lower((string.gsub(s or "", "_status_icon.*$", ""))), "[^%a%d]", "")) end
+local function same(a, b) return #a >= 4 and #b >= 4 and (string.find(a, b, 1, true) ~= nil or string.find(b, a, 1, true) ~= nil) end
+local function publishApps()
+  local rest, taken = {}, {}
+  for _, app in lastApps do app.tray = nil end
+  for _, entry in lastTray do
+    local found = nil
+    for _, app in lastApps do
+      for _, mine in { plain(app.id), plain(app.class) } do
+        for _, theirs in { plain(entry.id), plain(entry.title) } do
+          if not found and not app.tray and same(mine, theirs) then found = app end
+        end
+      end
+    end
+    if found then found.tray = entry.key taken[entry.key] = true else table.insert(rest, entry) end
+  end
+  noctalia.state.set("apps", lastApps)
+  noctalia.state.set("tray", rest)
+  noctalia.state.set("trayAll", lastTray)
 end
 
 local function apply(clients, monitors)
@@ -117,7 +134,8 @@ local function apply(clients, monitors)
       if c.address == active then app.active = true end
     end
   end
-  noctalia.state.set("apps", apps)
+  lastApps = apps
+  publishApps()
 end
 
 local function refresh()
@@ -184,21 +202,83 @@ local function weather()
     local y, m, day = string.match(d.date_iso or "", "(%d+)-(%d+)-(%d+)")
     if y and #days < 5 then
       local at = os.time({ year = tonumber(y), month = tonumber(m), day = tonumber(day), hour = 12 })
-      table.insert(days, { name = string.sub(os.date("%a", at), 1, 2), code = d.weather_code, max = d.temperature_max_c, min = d.temperature_min_c })
+      table.insert(days, { name = system.short(os.date("%a", at), 2), code = d.weather_code, max = d.temperature_max_c, min = d.temperature_min_c })
     end
   end
   noctalia.state.set("weather", { place = s.location_name or "", temp = s.current.temperature_c, feels = s.current.apparent_temperature_c,
     code = s.current.weather_code, day = s.current.is_day == true, days = days })
 end
 
+-- The machine's battery and mains supply, whatever they are called; a desktop has no battery.
+local SUPPLY = "/sys/class/power_supply/"
+local battery, mains = nil, nil
+for _, name in noctalia.listDir(SUPPLY) or {} do
+  local kind = noctalia.string.trim(noctalia.readFile(SUPPLY .. name .. "/type") or "")
+  local scope = noctalia.string.trim(noctalia.readFile(SUPPLY .. name .. "/scope") or "")
+  if kind == "Battery" and scope ~= "Device" then battery = battery or SUPPLY .. name end
+  if kind == "Mains" then mains = mains or SUPPLY .. name end
+end
+noctalia.state.set("batteryPath", battery or false)
+
+-- Optional companions: their tiles show only where they are installed.
+local has = {
+  downloads = noctalia.fileExists(noctalia.expandPath("~/.local/share/noctalia/plugins/downloads/plugin.toml")),
+  phone = noctalia.commandExists("kdeconnect-cli"),
+}
+noctalia.state.set("has", has)
+local boostUnit = false
+
 local function stats()
-  noctalia.state.set("battery", tonumber(noctalia.readFile("/sys/class/power_supply/BAT0/capacity") or ""))
-  noctalia.state.set("charging", string.find(noctalia.readFile("/sys/class/power_supply/ACAD/online") or "", "1") ~= nil)
+  noctalia.state.set("battery", battery and tonumber(noctalia.readFile(battery .. "/capacity") or "") or false)
+  noctalia.state.set("charging", mains ~= nil and string.find(noctalia.readFile(mains .. "/online") or "", "1") ~= nil)
+  -- Do Not Disturb, and caffeine: Noctalia holds a logind idle inhibitor while caffeine is on.
+  noctalia.runAsync("noctalia msg notification-dnd-status; systemd-inhibit --list --no-legend --no-pager", function(res)
+    local first, rest = string.match(res.stdout or "", "^([^\n]*)\n(.*)$")
+    if not first then return end
+    noctalia.state.set("dnd", string.find(first, "on") ~= nil or string.find(first, "true") ~= nil)
+    local awake = false
+    for line in string.gmatch(rest, "[^\n]+") do
+      if string.find(line, " noctalia ", 1, true) and string.find(line, "idle", 1, true) then awake = true end
+    end
+    noctalia.state.set("caffeine", awake)
+  end, 5000)
+  if not boostUnit then return end
   -- Boost is off while ppd-noboost is active; the global sysfs flag stays 1 (see the cpu-boost plugin).
   noctalia.runAsync({ "systemctl", "is-active", "ppd-noboost.service" }, function(res)
     noctalia.state.set("boost", noctalia.string.trim(res.stdout or "") ~= "active")
   end, 5000)
 end
+noctalia.runAsync({ "systemctl", "cat", "ppd-noboost.service" }, function(res)
+  boostUnit = res.exitCode == 0
+  if boostUnit then stats() end
+end, 5000)
+
+-- The hover popup: placed beside the sidebar, level with the icon pointed at, and sized to its text.
+noctalia.state.watch("tip", function(tip)
+  if type(tip) ~= "table" or not tip.title then noctalia.layer.hide("tip") return end
+  local longest = utf8.len(tip.title) or #tip.title
+  for _, line in tip.lines do longest = math.max(longest, utf8.len(line) or #line) end
+  local width = math.clamp(math.floor(longest * 7.6) + 30, 120, 290)
+  local height = 38 + #tip.lines * 19
+  noctalia.layer.configure("tip", { output = tip.output, anchors = { "top", "left" }, width = width, height = height,
+    margins = { left = tip.x, top = math.max(math.floor(tip.y - height / 2), 10) } })
+  noctalia.layer.show("tip")
+end)
+
+noctalia.state.watch("toggle", function(request)
+  if not request or noctalia.nowMs() - request.at > 3000 then return end
+  local command = if request.kind == "dnd" then "notification-dnd-toggle"
+    elseif noctalia.state.get("caffeine") then "caffeine-disable" else "caffeine-enable"
+  noctalia.runAsync({ "noctalia", "msg", command }, function()
+    noctalia.runAsync({ "sleep", "0.3" }, stats)
+  end, 5000)
+end)
+
+-- Who is using the microphone, a camera or the screen (privacy.py).
+noctalia.runStream("exec /usr/bin/python3 -I \"" .. noctalia.expandPath("~/.local/share/noctalia/plugins/hazel-sidebar/privacy.py") .. "\"", function(line)
+  local value = noctalia.json.decode(line)
+  if value then noctalia.state.set("privacy", value) end
+end)
 
 local function media()
   local p = noctalia.mediaPlayer()
@@ -229,7 +309,8 @@ local function tray()
       -- Plain icon names are resolved through the icon theme.
       if string.sub(entry.icon, 1, 1) ~= "/" then entry.icon = icon(if entry.icon ~= "" then entry.icon else entry.id) or "" end
     end
-    noctalia.state.set("tray", list)
+    lastTray = list
+    publishApps()
   end, 5000)
 end
 
@@ -360,11 +441,16 @@ local function watchOwn()
   end, 2000)
 end
 
--- noctalia msg plugin local/hazel-sidebar:state all tray <item key>
+-- noctalia msg plugin local/hazel-sidebar:state all tray <item key>   (also: menu <kind>, toggle dnd|caffeine)
 function onIpc(event, payload)
+  if event == "toggle" and (payload == "dnd" or payload == "caffeine") then
+    noctalia.state.set("toggle", { kind = payload, at = noctalia.nowMs() })
+  end
   if event == "menu" and payload then openOwn(payload) end
   if event == "tray" and payload then openOwn("tray:" .. payload) end
 end
+
+noctalia.state.set("tip", {})
 
 -- Leave the key submap behind if a reload interrupted an open menu.
 noctalia.runAsync({ "hyprctl", "dispatch", "hl.dsp.submap(\"reset\")" })

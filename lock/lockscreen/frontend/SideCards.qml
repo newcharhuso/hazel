@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Mpris
 import Pond.System
 
 Item {
@@ -19,6 +20,11 @@ Item {
     readonly property color ink: "#fff7e9"
     readonly property color faded: Qt.rgba(1, 247 / 255, 233 / 255, 0.65)
     readonly property int rowHeight: 96
+    // Whatever is playing, else the first player that has a track.
+    readonly property var player: {
+        const list = Mpris.players.values;
+        return list.find(p => p.isPlaying && p.trackTitle) ?? list.find(p => p.trackTitle) ?? null;
+    }
 
     signal revealClicked
     signal shutdownClicked
@@ -107,7 +113,7 @@ Item {
                 spacing: 6
                 Label {
                     id: time
-                    text: Qt.formatTime(root.now, root.hour24 ? "HH:mm" : "h:mm AP").split(" ")[0]
+                    text: root.hour24 ? Qt.formatTime(root.now, "HH:mm") : Qt.formatTime(root.now, "h:mm AP").split(" ")[0]
                     font.pixelSize: 72
                 }
                 Label {
@@ -118,8 +124,59 @@ Item {
             }
             Label {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: Qt.formatDate(root.now, "dddd, d MMMM")
+                text: root.now.toLocaleDateString(Qt.locale(), "dddd, d MMMM")
                 color: root.faded; font.pixelSize: 18
+            }
+        }
+    }
+
+    // Media controls, so music can be paused without unlocking.
+    Card {
+        visible: root.player !== null
+        x: (parent.width - width) / 2
+        y: parent.height - root.rowHeight - 40 - 8 - height
+        width: 480; height: 76
+        Rectangle {
+            id: art
+            x: 12; anchors.verticalCenter: parent.verticalCenter
+            width: 52; height: 52; radius: 8; clip: true
+            color: Qt.rgba(1, 247 / 255, 233 / 255, 0.08)
+            // Only local artwork: the lock screen makes no network requests.
+            Image {
+                id: cover
+                anchors.fill: parent
+                source: root.player && root.player.trackArtUrl.startsWith("file://") ? root.player.trackArtUrl : ""
+                fillMode: Image.PreserveAspectCrop
+                sourceSize.width: 104; sourceSize.height: 104
+            }
+            Label { anchors.centerIn: parent; visible: cover.status !== Image.Ready; text: root.icon(0xF075A); font.pixelSize: 24 }
+        }
+        Column {
+            x: 76; anchors.verticalCenter: parent.verticalCenter
+            width: 192
+            spacing: 2
+            Label { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: root.player?.trackTitle ?? "" }
+            Label { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: root.player?.trackArtist ?? ""; color: root.faded; font.pixelSize: 13 }
+        }
+        Row {
+            anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+            Button {
+                objectName: "previousButton"
+                code: 0xF04AE
+                usable: root.interactive && (root.player?.canGoPrevious ?? false)
+                onClicked: root.player.previous()
+            }
+            Button {
+                objectName: "playButton"
+                code: root.player?.isPlaying ? 0xF03E4 : 0xF040A
+                usable: root.interactive && (root.player?.canTogglePlaying ?? false)
+                onClicked: root.player.togglePlaying()
+            }
+            Button {
+                objectName: "nextButton"
+                code: 0xF04AD
+                usable: root.interactive && (root.player?.canGoNext ?? false)
+                onClicked: root.player.next()
             }
         }
     }
@@ -163,7 +220,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 58
                         spacing: 3
-                        Label { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(new Date(day.modelData.date_iso + "T12:00:00"), "ddd"); color: root.faded; font.pixelSize: 13 }
+                        Label { anchors.horizontalCenter: parent.horizontalCenter; text: new Date(day.modelData.date_iso + "T12:00:00").toLocaleDateString(Qt.locale(), "ddd"); color: root.faded; font.pixelSize: 13 }
                         Label { anchors.horizontalCenter: parent.horizontalCenter; text: root.weatherIcon(day.modelData.weather_code, true); font.pixelSize: 19 }
                         Label {
                             anchors.horizontalCenter: parent.horizontalCenter

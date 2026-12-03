@@ -20,7 +20,8 @@ Interaction Inc.). The earlier version, a plugin for the Noctalia shell, is on t
 ## Features
 
 - A sidebar with **two views** and an animated change between them: full on an empty workspace, compact
-  as soon as a window is tiled. Dock, workspaces, clock, media, tray, weather and system load.
+  as soon as a window is tiled. Dock, workspaces, clock, media, tray, weather, a small month calendar and system load (as many of these as
+  the screen's height allows).
 - A **control center** (`SUPER+D`): switches, volume, every screen's brightness and night light, the
   calendar, the phone and what is playing.
 - Menus for apps, session, clipboard, Wi-Fi, VPN, Bluetooth, sound, battery, displays, calendar,
@@ -142,7 +143,9 @@ changes upstream. Worth another look after later Hyprland releases.
 Settings go in `~/.config/hazel/config.json`; everything is optional
 (see [`config.example.json`](config.example.json)).
 
-- Day and month names follow the system's date locale (`LC_TIME`); the interface text is English.
+- Day and month names follow the system's date locale (`LC_TIME`); the interface text is English. The calendar's
+  week starts as the locale says, or on the day named in `"weekStart"`; a day picked at the bottom of the
+  calendar menu overrides both.
 - Workspaces shown per monitor follow your Hyprland workspace rules.
 - Icons are [Tabler](https://tabler.io/icons), MIT, shipped in `shell/fonts/`.
 
@@ -184,7 +187,21 @@ actions, pinning, and its tray menu; middle click opens a new window.
 
 The calendar shows events from iCalendar (`.ics`) files: import them from its header (the picker needs
 `kdialog` or `zenity`; copies are kept in `~/.local/share/hazel-calendars`), or list files and folders under
-`"calendars"` in the config. Nothing is synced; import a newer export to update.
+`"calendars"` in the config. These are not synced; import a newer export to update. The menu lists linked files with the folder they come from, and says when one is
+missing or unreadable.
+
+An event held by several calendars is shown once. The header's duplicates button lists, day by day, entries that share a
+title and time but differ in the room, and can show each such set as one; calendar files are not changed. The
+list under the month keeps its height and scrolls.
+
+A calendar can also be **followed** by its address, for one that offers an iCal address over HTTPS (in Google
+Calendar: the calendar's settings, "Integrate calendar", "Secret address in iCal format"). Paste it behind the
+link button in the calendar's header. It is fetched when the shell starts, every `"calendarRefresh"` minutes
+(30) and on request; reading only. If fetching fails, the last copy stays and the menu says since when.
+
+Days with a holiday are tinted pink and days with a birthday lime, recognised by an event's categories or title
+(English, German and Turkish words). `"calendarKinds"` in the config adds your own, checked first: a list of
+`{ "match": "exam|prüfung", "color": "#cba6f7" }`, where `match` is a regular expression.
 
 The battery menu can limit charging where the hardware offers a long-life mode or a charge threshold;
 changing it asks for your password.
@@ -225,6 +242,9 @@ brightness. `shell/hazel night` toggles it everywhere. There is no night light s
 
 ## Privacy
 
+- A followed calendar's address gives anyone who has it read access to that calendar. Hazel keeps it, with
+  the fetched copy, in `~/.local/share/hazel-calendars/subscribed`, readable only by you and not encrypted.
+  Copying it also puts it in the clipboard history; remove it there.
 - Clipboard history is stored **unencrypted** in `~/.local/state/hazel-clipboard`, readable only by
   you. Copies that password managers mark as secret are skipped.
 - The title, artist and cover of what is playing show on the lock screen. The lock screen itself makes no

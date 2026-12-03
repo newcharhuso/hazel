@@ -29,5 +29,5 @@ Item {
         }
     }
     onKindChanged: loader.refresh()
-    Connections { target: root.bar; function onMenuArgChanged() { if (root.bar.menuKind === "tray" || root.bar.menuKind === "dock") loader.refresh(); } }
+    Connections { target: root.bar; function onMenuArgChanged() { if (["tray", "dock", "calendar"].includes(root.bar.menuKind)) loader.refresh(); } }
 }

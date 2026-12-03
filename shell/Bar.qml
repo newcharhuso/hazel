@@ -292,8 +292,10 @@ PanelWindow {
                 width: parent.width
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
-                // As much as fits with room to breathe: load first, then weather, then its forecast.
-                Weather { id: weather; bar: bar; visible: shown && ambient.parent.height >= load.needs + 120; forecast: ambient.parent.height >= load.needs + 210 }
+                // As much as fits with room to breathe: load first, then the month, weather, and its forecast.
+                readonly property int taken: load.needs + (month.visible ? month.needs + spacing : 0)
+                MiniCalendar { id: month; bar: bar; visible: ambient.parent.height >= load.needs + needs + 8 }
+                Weather { id: weather; bar: bar; visible: shown && ambient.parent.height >= ambient.taken + 80; forecast: ambient.parent.height >= ambient.taken + 150 }
                 Load { id: load; bar: bar; visible: ambient.parent.height >= needs }
             }
         }

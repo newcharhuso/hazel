@@ -16,6 +16,8 @@ Singleton {
     property alias undocked: saved.undocked // classes of the config's pins that were unpinned there
     property alias launches: saved.launches // desktop id to how often it was started
     property alias autoProfile: saved.autoProfile // switch power profiles with the charger
+    property alias calendarCombine: saved.calendarCombine // show same title and time as one, rooms together
+    property alias calendarWeekStart: saved.calendarWeekStart // a day's name; empty: as the config or locale says
     property alias powerSource: saved.powerSource // the source that was last acted on
     property alias powerBefore: saved.powerBefore // the profile to return to on the charger
     property alias syncNight: saved.syncNight
@@ -43,6 +45,8 @@ Singleton {
             property var night: ({})
             property var dim: ({})
             property bool autoProfile: false
+            property bool calendarCombine: false
+            property string calendarWeekStart: ""
             property var pins: []
             property var launches: ({})
             property var docked: []

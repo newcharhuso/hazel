@@ -4,18 +4,33 @@
     agenda.py list FROM TO PATH...   events on the days FROM up to TO (YYYY-MM-DD), as JSON; a PATH is a
                                      file or a folder of .ics files
     agenda.py import FOLDER          pick .ics files and keep copies of them in FOLDER
+    agenda.py subscribe FOLDER       follow the calendar address given on standard input
+    agenda.py refresh FOLDER         fetch the followed calendars again
+    agenda.py unsubscribe FOLDER ID  stop following one
+    agenda.py feeds FOLDER           the followed calendars, as JSON
+
+A followed address is a secret that gives read access to the calendar: it is read from standard input,
+never printed, and kept with the fetched copies in FOLDER/subscribed, readable only by you.
 """
 import calendar
+import contextlib
+import fcntl
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 LIMIT = 20 * 1024 * 1024  # a larger file is not a calendar anyone typed
+BIRTHDAYS = re.compile(r"birthday|geburtstag|do\u011fum ?g\u00fcn", re.I)
 STEPS = 6000              # repetitions looked at for one event
 DAYS = "MO TU WE TH FR SA SU".split()
 
@@ -89,6 +104,8 @@ def events(content):
                     current["skip" if name == "EXDATE" else "extra"] += [moment(v.split("/")[0], params) for v in value.split(",")]
                 elif name == "DURATION":
                     current[name] = duration(value)
+                elif name == "CATEGORIES":
+                    current.setdefault(name, []).extend(filter(None, (text(v) for v in re.split(r"(?<!\\),", value))))
                 elif name in ("SUMMARY", "LOCATION", "UID", "STATUS"):
                     current[name] = text(value)
                 elif name == "RRULE":
@@ -224,7 +241,12 @@ def listing(first, last, paths):
             if os.path.getsize(file) > LIMIT:
                 raise OSError("too large")
             with open(file, encoding="utf-8-sig", errors="replace") as f:
-                found = events(f.read())
+                content = f.read()
+            found = events(content)
+            # a calendar of birthdays says so in its name, not on each event
+            if BIRTHDAYS.search(os.path.basename(file) + " " + calendar_name(content)):
+                for e in found:
+                    e.setdefault("CATEGORIES", []).append("Birthday")
         except OSError:
             unread.append(os.path.basename(file))
             continue
@@ -244,15 +266,151 @@ def listing(first, last, paths):
                     while d <= min(max(day_of(final), day_of(s)), last - timedelta(days=1)):
                         entry = (d.isoformat(), "" if whole or d != day_of(s) else s.strftime("%H:%M"),
                                  "" if whole or d != day_of(final) or finish == s else finish.strftime("%H:%M"),
-                                 e.get("SUMMARY", "(no title)"), e.get("LOCATION", ""))
+                                 e.get("SUMMARY", "(no title)"), e.get("LOCATION", ""), ", ".join(e.get("CATEGORIES", [])))
                         if entry not in seen:
                             seen.add(entry)
-                            out.append(dict(zip(("date", "start", "end", "title", "place"), entry)))
+                            out.append(dict(zip(("date", "start", "end", "title", "place", "tags"), entry)))
                         d += timedelta(days=1)
             except (ValueError, OverflowError, TypeError):
                 continue
+    held = len(out)
+    out = merge(out)
     out.sort(key=lambda e: (e["date"], e["start"], e["title"]))
-    return {"events": out, "files": len(files), "unread": unread}
+    return {"events": out, "copies": held - len(out), "files": len(files), "unread": unread, "paths": sorted(set(files)),
+            "missing": [p for p in paths if not os.path.exists(p)]}
+
+
+def calendar_name(content):
+    m = re.search(r"^X-WR-CALNAME[^:\r\n]*:(.*?)\r?$", content, re.M)
+    return text(m[1]) if m else ""
+
+
+def merge(entries):
+    """One entry for an event that several calendars hold: same day, times and title, and no two places."""
+    out, known = [], {}
+    for entry in entries:
+        same = known.setdefault((entry["date"], entry["start"], entry["end"], entry["title"].strip()), [])
+        for kept in same:
+            if not kept["place"] or not entry["place"] or kept["place"] == entry["place"]:
+                kept["place"] = kept["place"] or entry["place"]
+                tags = [t for e in (kept, entry) for t in e["tags"].split(", ") if t]
+                kept["tags"] = ", ".join(dict.fromkeys(tags))
+                break
+        else:
+            same.append(entry)
+            out.append(entry)
+    return out
+
+
+# ---- followed calendars
+
+class Refused(Exception):
+    """Something to tell the user; never holds the address."""
+
+
+class OnlySecure(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, fp, code, message, headers, address):
+        if not address.lower().startswith("https://"):
+            raise Refused("the server sent the address somewhere insecure")
+        return super().redirect_request(request, fp, code, message, headers, address)
+
+
+def fetch(address):
+    try:
+        request = urllib.request.Request(address, headers={"User-Agent": "Hazel calendar", "Cache-Control": "no-cache"})
+        with urllib.request.build_opener(OnlySecure).open(request, timeout=30) as answer:
+            data = answer.read(LIMIT + 1)
+    except urllib.error.HTTPError as error:
+        raise Refused("the address was not found; copy it again" if error.code in (401, 403, 404)
+                      else f"the server answered {error.code}") from None
+    except Refused:
+        raise
+    except Exception:  # their messages can quote the address
+        raise Refused("could not reach the server") from None
+    if len(data) > LIMIT:
+        raise Refused("the calendar is too large")
+    if not data.lstrip(b"\xef\xbb\xbf \r\n").startswith(b"BEGIN:VCALENDAR"):
+        raise Refused("that is not a calendar; use the secret address in iCal format")
+    return data
+
+
+def store(path, data):
+    """Written whole or not at all, and readable only by its owner."""
+    handle, name = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".new-")
+    with os.fdopen(handle, "wb") as f:
+        f.write(data)
+    os.replace(name, path)
+
+
+@contextlib.contextmanager
+def followed(folder):
+    """The list of followed calendars, held by one process at a time and saved at the end."""
+    sub = os.path.join(folder, "subscribed")
+    os.makedirs(sub, mode=0o700, exist_ok=True)
+    with open(os.path.join(sub, ".lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        index = os.path.join(sub, "feeds.json")
+        try:
+            with open(index, encoding="utf-8") as f:
+                feeds = json.load(f)
+        except FileNotFoundError:
+            feeds = {}
+        yield sub, feeds
+        store(index, json.dumps(feeds, indent=1).encode())
+
+
+def shown(feeds):
+    return [{"id": key, "name": f["name"], "updated": f["updated"], "error": f["error"]} for key, f in feeds.items()]
+
+
+def update(sub, key, feed):
+    try:
+        data = fetch(feed["address"])
+        store(os.path.join(sub, key + ".ics"), data)
+        name = calendar_name(data.decode("utf-8", "replace"))
+        feed.update(name=name or feed["name"], updated=int(datetime.now().timestamp()), error="")
+    except Refused as why:
+        feed["error"] = str(why)  # the copy fetched before stays
+    except OSError:
+        feed["error"] = "could not save the calendar"
+
+
+def subscribe(folder, address):
+    address = re.sub(r"^webcals?://", "https://", address.strip(), flags=re.I)
+    parts = urllib.parse.urlsplit(address)
+    if parts.scheme.lower() != "https" or not parts.hostname:
+        return {"ok": False, "error": "paste an address that starts with https://"}
+    key = hashlib.sha256(address.encode()).hexdigest()[:16]
+    with followed(folder) as (sub, feeds):
+        feed = dict(feeds.get(key) or {"address": address, "name": parts.hostname, "updated": 0, "error": ""})
+        update(sub, key, feed)
+        if feed["error"]:
+            return {"ok": False, "error": feed["error"]}
+        feeds[key] = feed
+    return {"ok": True, "error": ""}
+
+
+def refresh(folder):
+    with followed(folder) as (sub, feeds):
+        for key, feed in feeds.items():
+            update(sub, key, feed)
+        return shown(feeds)
+
+
+def unsubscribe(folder, key):
+    with followed(folder) as (sub, feeds):
+        if feeds.pop(key, None) is not None:
+            with contextlib.suppress(FileNotFoundError):
+                os.remove(os.path.join(sub, key + ".ics"))
+        return shown(feeds)
+
+
+def feeds_of(folder):
+    try:
+        with open(os.path.join(folder, "subscribed", "feeds.json"), encoding="utf-8") as f:
+            return shown(json.load(f))
+    except FileNotFoundError:
+        return []
 
 
 def tell(message):
@@ -299,6 +457,11 @@ def main(args):
         return 0
     if len(args) == 2 and args[0] == "import":
         return bring(args[1])
+    answers = {("subscribe", 2): lambda: subscribe(args[1], sys.stdin.readline()), ("refresh", 2): lambda: refresh(args[1]),
+               ("unsubscribe", 3): lambda: unsubscribe(args[1], args[2]), ("feeds", 2): lambda: feeds_of(args[1])}
+    if args and (args[0], len(args)) in answers:
+        print(json.dumps(answers[args[0], len(args)]()))
+        return 0
     print(__doc__, file=sys.stderr)
     return 2
 

@@ -12,6 +12,9 @@
   "polkit": true,
   "opacity": 0.55,
   "calendars": ["~/calendars"],
+  "weekStart": "monday",
+  "calendarRefresh": 30,
+  "calendarKinds": [{ "match": "exam|prüfung", "color": "#cba6f7" }],
   "supersample": true,
   "idle": { "lock": 300, "screenOff": 330, "suspend": 0 },
   "lockCommand": "~/.local/share/hazel-lock/lock"

@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Bluetooth
 import Quickshell.Networking
 import Quickshell.Services.Pipewire
@@ -22,7 +23,7 @@ Card {
     }
     Grid {
         anchors.horizontalCenter: parent.horizontalCenter
-        columns: card.bar.compact ? 1 : 3
+        columns: card.bar.compact ? 1 : 4
         columnSpacing: 8
         rowSpacing: 2
         Button {
@@ -44,8 +45,10 @@ Card {
             tip: ["Sound", card.sink?.audio ? Math.round(card.sink.audio.volume * 100) + "%" : ""]
             onScrolled: steps => { if (card.sink?.audio) card.sink.audio.volume = Math.max(0, Math.min(card.sink.audio.volume + steps * 0.05, 1.5)); }
         }
+        Button { kind: "control"; code: 0xEC38; tip: ["Control center"] }
         Button { kind: "launcher"; visible: !card.bar.compact || card.bar.menuKind === "launcher"; code: 0xEBB6; tip: ["Apps"] }
         Button { kind: "clipboard"; visible: !card.bar.compact || card.bar.menuKind === "clipboard"; code: 0xEA6F; tip: ["Clipboard"] }
+        Button { visible: !card.bar.compact; code: 0xEAE2; tip: ["Lock"]; onClicked: Quickshell.execDetached([Config.lock]) }
         Button { kind: "session"; visible: !card.bar.compact || card.bar.menuKind === "session"; code: 0xEB0D; tip: ["Session"] }
     }
 }

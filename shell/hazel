@@ -4,6 +4,7 @@
 #   shell/hazel preview <monitor>   beside another sidebar, on one monitor
 #   shell/hazel menu <kind>         open or close a menu in the running sidebar
 #   shell/hazel dnd | caffeine      toggle Do Not Disturb or staying awake
+#   shell/hazel night               toggle night light on every monitor
 #   shell/hazel boost [on|off]      switch CPU boost and remember it (needs ppd-noboost.service)
 here=$(dirname "$(readlink -f "$0")")
 qml="$here/shell.qml"
@@ -38,7 +39,7 @@ case $1 in
         fi
         exit ;;
     menu) exec quickshell ipc -p "$qml" call hazel menu "$2" ;;
-    dnd | caffeine) exec quickshell ipc -p "$qml" call hazel "$1" ;;
+    dnd | caffeine | night) exec quickshell ipc -p "$qml" call hazel "$1" ;;
 esac
 
 # A terminal that outlived a Hyprland restart (tmux, for one) still names the old session.

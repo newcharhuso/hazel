@@ -9,9 +9,14 @@ Singleton {
 
     function plain(s) { return String(s ?? "").replace(/_status_icon.*$/, "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
     function same(a, b) { return a.length >= 4 && b.length >= 4 && (a.includes(b) || b.includes(a)); }
+    // An icon is a theme's name or, as game launchers write it, the path of a picture.
+    function picture(name, fallback) {
+        if (String(name).startsWith("/")) return "file://" + name;
+        return fallback ? Quickshell.iconPath(name, fallback) : Quickshell.iconPath(name, true);
+    }
     function icon(name) {
         const entry = DesktopEntries.heuristicLookup(name);
-        return Quickshell.iconPath(entry?.icon ?? name, true);
+        return picture(entry?.icon ?? name, "application-x-executable");
     }
 
     readonly property var model: {

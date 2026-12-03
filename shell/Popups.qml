@@ -42,7 +42,7 @@ PanelWindow {
                 width: stack.width
                 height: body.implicitHeight + 22
                 radius: Theme.radius
-                color: Theme.alpha(Theme.surface, 0.9)
+                color: Theme.veil(0.2)
                 border.color: critical ? Theme.error : Theme.line
 
                 function leave() { Notices.hide(modelData); modelData.expire(); }

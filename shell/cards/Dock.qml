@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.core
 import qs.widgets
 
@@ -33,7 +34,10 @@ Card {
                         anchors.centerIn: parent
                         width: parent.width * 0.5; height: width
                         sourceSize: Qt.size(64, 64)
-                        source: cell.app ? Apps.icon(cell.app.id) : ""
+                        property string failed: "" // an icon that would not load
+                        readonly property string wanted: cell.app ? Apps.icon(cell.app.id) : ""
+                        source: wanted !== "" && wanted === failed ? Quickshell.iconPath("application-x-executable") : wanted
+                        onStatusChanged: if (status === Image.Error && source.toString() === wanted) failed = wanted
                         opacity: cell.running ? 1 : 0.8
                     }
                     Rectangle {

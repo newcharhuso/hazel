@@ -57,6 +57,29 @@ Menu {
     }
     Timer { id: settle; interval: 700; onTriggered: menu.look() }
 
+    // Stopping short of full, which ages a battery more slowly, where the hardware can: either a "long life"
+    // charge type or a threshold. Changing it takes permission, asked for by the password prompt.
+    property var limit: ({ file: "", kind: "", on: false, at: 0 })
+    Process {
+        id: limiting
+        running: true
+        command: ["sh", "-c", 'for b in /sys/class/power_supply/*; do [ "$(cat "$b/type" 2>/dev/null)" = Battery ] || continue; if grep -q Long_Life "$b/charge_types" 2>/dev/null; then echo "types $b/charge_types"; cat "$b/charge_types"; exit; fi; if [ -r "$b/charge_control_end_threshold" ]; then echo "threshold $b/charge_control_end_threshold"; cat "$b/charge_control_end_threshold"; exit; fi; done']
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const l = text.split("\n"), head = l[0].split(" ");
+                if (head.length < 2) return;
+                const types = head[0] === "types";
+                menu.limit = { file: head.slice(1).join(" "), kind: head[0], on: types ? l[1].includes("[Long_Life]") : Number(l[1]) < 100, at: types ? 0 : Number(l[1]) };
+            }
+        }
+    }
+    Timer { interval: 3000; running: true; repeat: true; onTriggered: limiting.running = true }
+    function toggleLimit() {
+        const value = limit.kind === "types" ? (limit.on ? "Standard" : "Long_Life") : (limit.on ? "100" : "80");
+        // Detached, since the password prompt takes this menu's place.
+        Quickshell.execDetached(["sh", "-c", 'if [ -w "$2" ]; then printf %s "$1" >"$2"; else pkexec sh -c \'printf %s "$1" >"$2"\' sh "$1" "$2"; fi || notify-send -a Hazel "The charge limit was not changed"', "sh", value, limit.file]);
+    }
+
     function duration(s) { const m = Math.round(s / 60); return m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m + " min"; }
 
     Column {
@@ -90,6 +113,20 @@ Menu {
             selected: menu.now.profile === modelData.name
             onClicked: menu.choose(modelData.name, modelData.title)
         }
+    }
+    Switch {
+        visible: menu.limit.file !== ""
+        title: "Limit charging"
+        detail: !menu.limit.on ? "Off: charges to full" : menu.limit.at ? "Stops at " + menu.limit.at + "%" : "On: stops short of full"
+        on: menu.limit.on
+        onClicked: menu.toggleLimit()
+    }
+    Switch {
+        visible: menu.present
+        title: "Balanced on battery"
+        detail: "The charger brings yours back"
+        on: Store.autoProfile
+        onClicked: Power.choose(!Store.autoProfile)
     }
     Entry {
         visible: menu.now.service

@@ -132,7 +132,7 @@ Settings go in `~/.config/hazel/config.json`; everything is optional
 
 `shell/` is Hazel as a shell of its own on Quickshell, without Noctalia:
 
-- the sidebar and its menus: downloads, calendar, session, sound, network, Bluetooth, battery, media, apps,
+- the sidebar and its menus: control center, displays, downloads, calendar, session, sound, network, Bluetooth, battery, media, apps,
   clipboard, wallpaper, phone, notifications and tray menus;
 - the wallpaper, the notification service with popups and Do Not Disturb, idle locking, screen-off and suspend,
   staying awake, volume and backlight popups, and weather from [Open-Meteo](https://open-meteo.com) for the
@@ -148,7 +148,7 @@ shell/hazel menu network       # open or close a menu
 ```
 
 To start it with Hyprland and move the key bindings over, see `hypr/hazel-shell.lua` (it also binds
-`SUPER+D` network, `SUPER+W` wallpaper and `SUPER+0` CPU boost, the last only where `ppd-noboost.service`
+`SUPER+D` control center (pulled from the middle of the sidebar), `SUPER+W` wallpaper and `SUPER+0` CPU boost, the last only where `ppd-noboost.service`
 exists). Icons are [Tabler](https://tabler.io/icons), MIT, shipped in `shell/fonts/`. Settings are in
 `config.example.json`.
 
@@ -163,6 +163,31 @@ config to use another agent instead.
 The load card shows memory, the processor and the graphics card. An NVIDIA card beside another one gets
 its own row only while something uses it; Hazel does not ask a sleeping card, so it is not woken.
 
+The battery menu can switch to balanced when the charger is pulled and return to your previous profile
+when it is plugged in again (off unless you turn it on). Power saver is left as it is.
+
+The shell waits for events instead of asking over and over: `sidebar/privacy.py` listens to the sound
+server, Hyprland's screen-capture notices and the camera devices, and brightness changes come from
+`udevadm`.
+
+The phone menu shows a KDE Connect device's battery and signal, rings or pings it, sends the clipboard,
+text, links and files (the file picker needs `kdialog` or `zenity`), opens its storage (`sshfs`) and
+messages, and lists its notifications, which can be cleared or answered. Each control appears only where
+the device offers it.
+
+The sidebar, menus and popups are see-through, so the compositor's blur shows behind them; `"opacity"`
+in the config sets how solid they are (0.2 to 1).
+
+The calendar shows events from iCalendar (`.ics`) files: import them from its header (the picker needs
+`kdialog` or `zenity`; copies are kept in `~/.local/share/hazel-calendars`), or list files and folders under
+`"calendars"` in the config. Nothing is synced; import a newer export to update.
+
+The battery menu can limit charging where the hardware offers a long-life mode or a charge threshold;
+changing it asks for your password.
+
+The launcher shows pinned applications first, then the rest by how often you start them. Right click, or
+`Ctrl+P`, pins and unpins.
+
 On monitors at about 100% scale the shell draws at twice the size and shrinks the result, which smooths
 small text and icons; `"supersample": false` turns that off.
 
@@ -174,7 +199,17 @@ Where the `mullvad` command exists, the network menu also shows the VPN: connect
 choose a country or city, connect at startup and block traffic without it. A shield on the network button
 shows its state, so the Mullvad window isn't needed.
 
-Not replaced: night light, and theme colours for other programs.
+The control center holds the switches (Wi-Fi, Bluetooth, VPN, quiet, staying awake, night light,
+microphone, power), volume, every screen's brightness and night light, and what is playing.
+
+Brightness uses the backlight of a built-in panel (`brightnessctl`) and DDC/CI on external monitors
+(`ddcutil`, optional, with the `i2c-dev` module loaded and access to `/dev/i2c-*`); a screen with neither is
+dimmed in software. Night light is set per screen or for all together, by `shell/gamma.py`, which needs
+only Python and a compositor with `wlr-gamma-control`; no other night light program should run beside it.
+In the sidebar, click the moon to switch it on this screen and scroll to warm it; scroll on the sun for
+brightness. `shell/hazel night` toggles it everywhere.
+
+Not replaced: a night light schedule, and theme colours for other programs.
 
 ## Layout
 

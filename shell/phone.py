@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""What the Phone menu needs from KDE Connect beyond what kdeconnect-cli says.
+
+    phone.py                          every reachable device, as JSON
+    phone.py send ID                  pick files and send them
+    phone.py browse ID                open the phone's storage in the file manager
+    phone.py dismiss ID NOTIFICATION  clear a notification on the phone
+    phone.py reply ID REPLY TEXT      answer a message from its notification
+"""
+import json
+import shutil
+import subprocess
+import sys
+
+SERVICE = "org.kde.kdeconnect"
+DEVICE = "org.kde.kdeconnect.device"
+
+
+def run(*argv, timeout=10):
+    return subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
+
+
+def path(device, *parts):
+    return "/".join(("/modules/kdeconnect/devices", device) + parts)
+
+
+def call(where, interface, method, *args):
+    done = run("busctl", "--user", "--json=short", "call", SERVICE, where, interface, method, *args)
+    if done.returncode:
+        raise OSError(done.stderr.strip())
+    return json.loads(done.stdout)["data"] if done.stdout.strip() else []
+
+
+def properties(where, interface):
+    try:
+        return {key: value["data"] for key, value in call(where, "org.freedesktop.DBus.Properties", "GetAll", "s", interface)[0].items()}
+    except (OSError, ValueError, KeyError, IndexError):
+        return {}
+
+
+def devices():
+    found = []
+    for line in run("kdeconnect-cli", "-a", "--id-name-only").stdout.splitlines():
+        number, _, name = line.partition(" ")
+        if not name:
+            continue
+        try:
+            plugins = [p.removeprefix("kdeconnect_") for p in call(path(number), DEVICE, "loadedPlugins")[0]]
+        except (OSError, ValueError, IndexError):
+            plugins = []
+        battery = properties(path(number, "battery"), DEVICE + ".battery") if "battery" in plugins else {}
+        signal = properties(path(number, "connectivity_report"), DEVICE + ".connectivity_report") if "connectivity_report" in plugins else {}
+        found.append({
+            "id": number, "name": name, "plugins": plugins,
+            "battery": battery.get("charge", -1), "charging": battery.get("isCharging", False),
+            "network": signal.get("cellularNetworkType", ""), "strength": signal.get("cellularNetworkStrength", -1),
+            "notifications": notifications(number) if "notifications" in plugins else [],
+        })
+    return found
+
+
+def notifications(device):
+    try:
+        numbers = call(path(device, "notifications"), DEVICE + ".notifications", "activeNotifications")[0]
+    except (OSError, ValueError, IndexError):
+        return []
+    found = []
+    for number in numbers[-12:][::-1]:
+        p = properties(path(device, "notifications", number), DEVICE + ".notifications.notification")
+        if p:
+            found.append({"id": number, "app": p.get("appName", ""), "title": p.get("title", ""),
+                          "text": p.get("text") or p.get("ticker", ""), "dismissable": p.get("dismissable", False),
+                          "reply": p.get("replyId", "")})
+    return found
+
+
+def tell(message):
+    run("notify-send", "-a", "Hazel", "Phone", message)
+
+
+def picked():
+    """Files chosen in whichever file dialog is installed."""
+    if shutil.which("kdialog"):
+        done = run("kdialog", "--getopenfilename", "--multiple", "--separate-output", timeout=None)
+    else:
+        done = run("zenity", "--file-selection", "--multiple", "--separator=\n", timeout=None)
+    return [line for line in done.stdout.splitlines() if line] if done.returncode == 0 else []
+
+
+def main(args):
+    if not args:
+        print(json.dumps({"devices": devices(), "dialog": bool(shutil.which("kdialog") or shutil.which("zenity"))}))
+        return 0
+    action, device, *rest = args
+    if action == "send":
+        files = picked()
+        failed = [f for f in files if run("kdeconnect-cli", "-d", device, "--share", f, timeout=60).returncode]
+        if files:
+            tell(f"{len(failed)} of {len(files)} files could not be sent" if failed else f"Sending {len(files)} file{'s' * (len(files) > 1)}")
+        return bool(failed)
+    if action == "browse":
+        sftp = DEVICE + ".sftp"
+        try:
+            if call(path(device, "sftp"), sftp, "startBrowsing")[0]:
+                return 0
+            reason = call(path(device, "sftp"), sftp, "getMountError")[0]
+        except (OSError, ValueError, IndexError) as error:
+            reason = str(error)
+        tell("The phone's storage could not be opened. " + reason)
+        return 1
+    if action == "dismiss":
+        call(path(device, "notifications", rest[0]), DEVICE + ".notifications.notification", "dismiss")
+    elif action == "reply":
+        call(path(device, "notifications"), DEVICE + ".notifications", "sendReply", "ss", rest[0], rest[1])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

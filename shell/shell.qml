@@ -15,7 +15,7 @@ ShellRoot {
     readonly property string only: Quickshell.env("HAZEL_PREVIEW") || Quickshell.env("HAZEL_MONITOR") || ""
     readonly property var screens: Quickshell.screens.filter(s => only === "" || s.name === only)
     // Singletons wake when first used; these have work to do from the start.
-    readonly property var services: [Idle.active, Notices.unread, Sky.now, Store.dnd, Downloads.snap, Permission.flow, Vpn.state]
+    readonly property var services: [Idle.active, Notices.unread, Sky.now, Store.dnd, Downloads.snap, Permission.flow, Vpn.state, Displays.tinting, Power.automatic]
 
     function focusedBar() {
         const focused = Hyprland.focusedMonitor?.name;
@@ -70,5 +70,6 @@ ShellRoot {
         function close(): void { bars.instances.forEach(b => b.close()); }
         function dnd(): void { Store.dnd = !Store.dnd; Store.save(); }
         function caffeine(): void { Idle.caffeine = !Idle.caffeine; }
+        function night(): void { Displays.toggleNight(); }
     }
 }

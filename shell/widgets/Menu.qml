@@ -11,14 +11,16 @@ Item {
     property int menuWidth: 340
     property alias tools: toolRow.data
     property alias view: flick
+    property var back: null // set where this menu stands inside another: what its arrow does
     default property alias content: column.data
     readonly property int head: title ? 38 : 0
     implicitHeight: head + column.implicitHeight
     focus: true
-    Keys.onEscapePressed: bar.close()
+    Keys.onEscapePressed: back ? back() : bar.close()
 
-    Glyph { id: mark; y: 5; visible: root.titleCode > 0; code: Math.max(root.titleCode, 32); size: 18; color: Theme.primary }
-    Label { y: 4; x: mark.visible ? 26 : 0; width: parent.width - toolRow.width - 8 - x; text: root.title; font.pixelSize: 15; font.bold: root.titleCode > 0 }
+    IconButton { id: arrow; x: -6; visible: root.back !== null; code: 0xEA60; onClicked: root.back() }
+    Glyph { id: mark; x: arrow.visible ? 26 : 0; y: 5; visible: root.titleCode > 0; code: Math.max(root.titleCode, 32); size: 18; color: Theme.primary }
+    Label { y: 4; x: (arrow.visible ? 26 : 0) + (mark.visible ? 26 : 0); width: parent.width - toolRow.width - 8 - x; text: root.title; font.pixelSize: 15; font.bold: root.titleCode > 0 }
     Row { id: toolRow; anchors.right: parent.right; spacing: 2; height: 28 }
     Flickable {
         id: flick

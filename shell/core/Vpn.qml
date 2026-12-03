@@ -63,7 +63,8 @@ Singleton {
     Process {
         id: events
         running: root.installed
-        command: root.tool(["status", "listen"])
+        // setpriv, where there is one, ends the listener with the shell even if the shell is killed.
+        command: ["sh", "-c", 'PATH="$HOME/.local/bin:$PATH"; command -v setpriv >/dev/null && exec setpriv --pdeathsig TERM "$(command -v mullvad)" status listen; exec mullvad status listen']
         stdout: SplitParser { onRead: settle.restart() }
     }
     Timer { id: settle; interval: 150; onTriggered: root.refresh() }

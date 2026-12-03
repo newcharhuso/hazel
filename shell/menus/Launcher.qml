@@ -3,13 +3,24 @@ import Quickshell
 import qs.core
 import qs.widgets
 
+// Applications: a grid with the pinned ones first and the rest by how often they are started; typing
+// turns it into a ranked list. Right click or Ctrl+P pins.
 Menu {
     id: menu
     title: "Apps"
+    menuWidth: 460
+    implicitHeight: 540
+    readonly property int columns: 5
     property int selected: 0
+    readonly property string query: field.text.trim().toLowerCase()
+    readonly property var all: [...DesktopEntries.applications.values].filter(e => !e.noDisplay)
+    function used(e) { return Store.launches[e.id] ?? 0; }
+    function order(a, b) { return used(b) - used(a) || a.name.localeCompare(b.name); }
+    readonly property var pinned: Store.pins.map(id => all.find(e => e.id === id)).filter(e => e)
+    readonly property var others: all.filter(e => !Store.pins.includes(e.id)).sort(order)
     readonly property var matches: {
-        const q = field.text.trim().toLowerCase();
-        const all = [...DesktopEntries.applications.values].filter(e => !e.noDisplay);
+        const q = query;
+        if (!q) return [];
         const score = e => {
             const name = e.name.toLowerCase();
             if (name.startsWith(q)) return 0;
@@ -17,19 +28,84 @@ Menu {
             if (name.includes(q)) return 2;
             return `${e.genericName} ${e.comment} ${e.keywords}`.toLowerCase().includes(q) ? 3 : 9;
         };
-        return all.map(e => [q ? score(e) : 0, e]).filter(p => p[0] < 9)
-            .sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name)).slice(0, 40).map(p => p[1]);
+        return all.map(e => [score(e), e]).filter(p => p[0] < 9)
+            .sort((a, b) => a[0] - b[0] || order(a[1], b[1])).slice(0, 40).map(p => p[1]);
     }
-    onMatchesChanged: selected = 0
-    function start(entry) { if (entry) { entry.execute(); bar.close(); } }
-    function move(by) {
-        if (!matches.length) return;
-        selected = (selected + by + matches.length) % matches.length;
-        const y = rows.y + selected * 44;
-        if (y < view.contentY) view.contentY = selected === 0 ? 0 : y;
-        else if (y + 38 > view.contentY + view.height) view.contentY = y + 38 - view.height;
+    // What the arrows walk through, and in the grid the rows of it: indices into that list.
+    readonly property var flat: query ? matches : pinned.concat(others)
+    readonly property var lines: {
+        const out = [];
+        const cut = (from, count) => { for (let i = 0; i < count; i += columns) out.push([...Array(Math.min(columns, count - i)).keys()].map(k => from + i + k)); };
+        if (query) matches.forEach((e, i) => out.push([i]));
+        else { cut(0, pinned.length); cut(pinned.length, others.length); }
+        return out;
     }
-    implicitHeight: 480
+    onQueryChanged: { selected = 0; list.contentY = 0; }
+
+    function start(entry) {
+        if (!entry) return;
+        Store.launches = Object.assign({}, Store.launches, { [entry.id]: used(entry) + 1 });
+        Store.save();
+        entry.execute();
+        bar.close();
+    }
+    function pin(entry) {
+        if (!entry) return;
+        Store.pins = Store.pins.includes(entry.id) ? Store.pins.filter(id => id !== entry.id) : Store.pins.concat([entry.id]);
+        Store.save();
+        selected = Math.max(0, flat.findIndex(e => e.id === entry.id));
+    }
+    function down(by) {
+        const at = lines.findIndex(l => l.includes(selected));
+        if (at < 0) return;
+        const column = lines[at].indexOf(selected), next = lines[(at + by + lines.length) % lines.length];
+        selected = next[Math.min(column, next.length - 1)];
+    }
+    function along(by) { if (flat.length) selected = (selected + by + flat.length) % flat.length; }
+    function reveal(item) {
+        const y = item.mapToItem(list.contentItem, 0, 0).y;
+        if (y < list.contentY) list.contentY = Math.max(0, y - 20);
+        else if (y + item.height > list.contentY + list.height) list.contentY = y + item.height - list.height;
+    }
+
+    component Cell: Rectangle {
+        id: cell
+        property var entry: null
+        property int at: 0
+        readonly property bool current: menu.selected === at
+        onCurrentChanged: if (current) menu.reveal(cell)
+        width: Math.floor(menu.view.width / menu.columns)
+        height: 82
+        radius: 12
+        color: current ? Theme.alpha(Theme.ink, 0.15) : area.containsMouse ? Theme.soft : "transparent"
+        Image {
+            id: picture
+            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 8 }
+            width: 38; height: 38; sourceSize: Qt.size(76, 76)
+            property bool broken: false // a launcher can name a picture it never wrote
+            source: !cell.entry ? "" : broken ? Quickshell.iconPath("application-x-executable") : Apps.picture(cell.entry.icon, "application-x-executable")
+            onStatusChanged: if (status === Image.Error) broken = true
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+        }
+        Label {
+            anchors { top: picture.bottom; topMargin: 4 }
+            x: 3; width: parent.width - 6; height: 28
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap; maximumLineCount: 2; lineHeight: 0.95
+            text: cell.entry?.name ?? ""
+            font.pixelSize: 10
+        }
+        MouseArea {
+            id: area
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            cursorShape: Qt.PointingHandCursor
+            onClicked: event => event.button === Qt.RightButton ? menu.pin(cell.entry) : menu.start(cell.entry)
+        }
+    }
+    component Heading: Label { topPadding: 4; leftPadding: 4; font.pixelSize: 11; color: Theme.faded }
 
     Rectangle {
         width: parent.width; height: 34; radius: 10
@@ -42,28 +118,70 @@ Menu {
             focus: true
             clip: true
             Component.onCompleted: forceActiveFocus()
-            Keys.onUpPressed: menu.move(-1)
-            Keys.onDownPressed: menu.move(1)
-            Keys.onReturnPressed: menu.start(menu.matches[menu.selected])
-            Keys.onEnterPressed: menu.start(menu.matches[menu.selected])
+            Keys.onUpPressed: menu.down(-1)
+            Keys.onDownPressed: menu.down(1)
+            // In the grid the side arrows walk it; in typed text they move the cursor.
+            Keys.onLeftPressed: event => { if (text === "") menu.along(-1); else event.accepted = false; }
+            Keys.onRightPressed: event => { if (text === "") menu.along(1); else event.accepted = false; }
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_P && (event.modifiers & Qt.ControlModifier)) { menu.pin(menu.flat[menu.selected]); event.accepted = true; }
+            }
+            Keys.onReturnPressed: menu.start(menu.flat[menu.selected])
+            Keys.onEnterPressed: menu.start(menu.flat[menu.selected])
             Keys.onEscapePressed: menu.bar.close()
             Label { visible: field.text === ""; text: "Search apps"; color: Theme.faded; font.pixelSize: 13 }
         }
     }
-    Column {
-        id: rows
+    Flickable {
+        id: list
         width: parent.width
-        spacing: 6
-        Repeater {
-            model: menu.matches
-            Entry {
-                required property var modelData
-                required property int index
-                height: 38
-                icon: Quickshell.iconPath(modelData.icon, true)
-                title: modelData.name
-                selected: menu.selected === index
-                onClicked: menu.start(modelData)
+        height: Math.max(0, menu.view.height - 40)
+        contentHeight: shown.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        Column {
+            id: shown
+            width: parent.width
+            spacing: 4
+            Heading { visible: !menu.query && menu.pinned.length > 0; text: "Pinned" }
+            Grid {
+                visible: !menu.query
+                columns: menu.columns
+                Repeater {
+                    model: menu.query ? [] : menu.pinned
+                    Cell { required property var modelData; required property int index; entry: modelData; at: index }
+                }
+            }
+            Heading { visible: !menu.query && menu.pinned.length > 0; text: "All apps" }
+            Grid {
+                visible: !menu.query
+                columns: menu.columns
+                Repeater {
+                    model: menu.query ? [] : menu.others
+                    Cell { required property var modelData; required property int index; entry: modelData; at: menu.pinned.length + index }
+                }
+            }
+            Column {
+                width: parent.width
+                spacing: 6
+                visible: menu.query !== ""
+                Repeater {
+                    model: menu.matches
+                    Entry {
+                        id: match
+                        required property var modelData
+                        required property int index
+                        readonly property bool current: menu.selected === index
+                        onCurrentChanged: if (current) menu.reveal(match)
+                        height: 38
+                        icon: Apps.picture(modelData.icon, "")
+                        title: modelData.name
+                        selected: current
+                        onClicked: menu.start(modelData)
+                        IconButton { visible: match.current || Store.pins.includes(match.modelData.id); code: Store.pins.includes(match.modelData.id) ? 0xF68D : 0xEC9C; onClicked: menu.pin(match.modelData) }
+                    }
+                }
+                Label { visible: menu.matches.length === 0; text: "No application matches"; font.pixelSize: 12; color: Theme.faded }
             }
         }
     }

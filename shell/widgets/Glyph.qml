@@ -11,5 +11,5 @@ Text {
     font.pixelSize: size
     horizontalAlignment: Text.AlignHCenter
     verticalAlignment: Text.AlignVCenter
-    renderType: Text.CurveRendering
+    renderType: Text.QtRendering
 }

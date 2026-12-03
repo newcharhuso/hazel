@@ -8,5 +8,5 @@ Text {
     font.weight: Font.DemiBold
     elide: Text.ElideRight
     textFormat: Text.PlainText
-    renderType: Text.CurveRendering
+    renderType: Text.QtRendering
 }

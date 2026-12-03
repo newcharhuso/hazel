@@ -17,42 +17,64 @@ Singleton {
 
     Process { running: true; command: ["sh", "-c", "command -v kdeconnect-cli"]; onExited: code => root.phone = code === 0 }
 
+    // Where the load can be read. Found once: reading the files then costs no new process.
+    property var sources: ({})
     Process {
-        id: load
-        property var last: null
-        command: ["sh", "-c", "head -1 /proc/stat; grep -E 'MemTotal|MemAvailable' /proc/meminfo; for c in /sys/class/drm/card[0-9]*; do case $c in *-*) continue;; esac; [ \"$(cat $c/device/vendor)\" = 0x10de ] && echo nv $(cat $c/device/power/runtime_status); done; for h in /sys/class/hwmon/hwmon*; do n=$(cat $h/name); case $n in k10temp|coretemp) echo cpu $(cat $h/temp1_input);; amdgpu|i915) echo gpu $(cat $h/temp1_input);; esac; done; cat /sys/class/drm/card*/device/gpu_busy_percent 2>/dev/null | head -1 | sed 's/^/busy /'"]
+        id: finding
+        running: true
+        command: ["sh", "-c", "for c in /sys/class/drm/card[0-9]*; do case $c in *-*) continue;; esac; [ \"$(cat $c/device/vendor)\" = 0x10de ] && echo nv $c/device/power/runtime_status; [ -r $c/device/gpu_busy_percent ] && echo busy $c/device/gpu_busy_percent; done; for h in /sys/class/hwmon/hwmon*; do case $(cat $h/name) in k10temp|coretemp) echo cpu $h/temp1_input;; amdgpu|i915) echo gpu $h/temp1_input;; esac; done"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const out = {};
-                let total = 0, memory = 0, free = 0, card = "";
-                for (const line of text.split("\n")) {
-                    const f = line.trim().split(/\s+/);
-                    if (f[0] === "cpu" && f.length > 4) {
-                        const v = f.slice(1).map(Number);
-                        total = v.reduce((a, b) => a + b, 0);
-                        const idle = v[3] + v[4];
-                        if (load.last) out.cpu = 100 * (1 - (idle - load.last.idle) / Math.max(total - load.last.total, 1));
-                        load.last = { total: total, idle: idle };
-                    } else if (f[0] === "nv") card = f[1];
-                    else if (f[0] === "cpu") out.cpuTemp = Number(f[1]) / 1000;
-                    else if (f[0] === "gpu") out.gpuTemp = Number(f[1]) / 1000;
-                    else if (f[0] === "busy") out.gpu = Number(f[1]);
-                    else if (f[0] === "MemTotal:") memory = Number(f[1]);
-                    else if (f[0] === "MemAvailable:") free = Number(f[1]);
+                const found = {};
+                for (const line of text.trim().split("\n")) {
+                    const f = line.split(" ");
+                    if (f.length === 2) found[f[0]] = f[1];
                 }
-                if (memory) out.ram = 100 * (1 - free / memory);
-                // An NVIDIA card alone is the machine's graphics card and is always shown. Beside another
-                // one it is only asked while awake, since asking a sleeping card wakes it.
-                nvidiaQuery.alone = card !== "" && out.gpu === undefined && out.gpuTemp === undefined;
-                if (nvidiaQuery.alone && root.nvidia) { out.gpu = root.nvidia.usage; out.gpuTemp = root.nvidia.temp; }
-                root.stats = out;
-                if (card === "" || card === "suspended" || card === "suspending") {
-                    root.nvidia = null;
-                    nvidiaQuery.rest = 0;
-                    nvidiaQuery.idle = 0;
-                } else if (Date.now() >= nvidiaQuery.rest) nvidiaQuery.running = true;
+                root.sources = found;
+                if (root.watching > 0) root.sample();
             }
         }
+    }
+    component Reading: FileView { blockAllReads: true; printErrors: false }
+    Reading { id: processor; path: "/proc/stat" }
+    Reading { id: memoryUse; path: "/proc/meminfo" }
+    Reading { id: processorHeat; path: root.sources.cpu ?? "" }
+    Reading { id: graphicsHeat; path: root.sources.gpu ?? "" }
+    Reading { id: graphicsBusy; path: root.sources.busy ?? "" }
+    Reading { id: nvidiaState; path: root.sources.nv ?? "" }
+    function read(file) {
+        if (!file.path.toString()) return "";
+        file.reload();
+        return file.text().trim();
+    }
+    property var last: null
+    function sample() {
+        const out = {};
+        const v = read(processor).split("\n")[0].split(/\s+/).slice(1).map(Number);
+        if (v.length > 4) {
+            const total = v.reduce((a, b) => a + b, 0), idle = v[3] + v[4];
+            if (last) out.cpu = 100 * (1 - (idle - last.idle) / Math.max(total - last.total, 1));
+            last = { total: total, idle: idle };
+        }
+        const table = read(memoryUse);
+        const amount = name => Number(table.match(new RegExp("^" + name + ":\\s+(\\d+)", "m"))?.[1] ?? 0);
+        if (amount("MemTotal")) out.ram = 100 * (1 - amount("MemAvailable") / amount("MemTotal"));
+        const cpuHeat = read(processorHeat), gpuHeat = read(graphicsHeat), busy = read(graphicsBusy), card = read(nvidiaState);
+        if (cpuHeat) out.cpuTemp = Number(cpuHeat) / 1000;
+        if (gpuHeat) out.gpuTemp = Number(gpuHeat) / 1000;
+        if (busy) out.gpu = Number(busy);
+        // Sensors are numbered anew when a driver reloads.
+        if ((sources.cpu && !cpuHeat) || (sources.gpu && !gpuHeat)) finding.running = true;
+        // An NVIDIA card alone is the machine's graphics card and is always shown. Beside another
+        // one it is only asked while awake, since asking a sleeping card wakes it.
+        nvidiaQuery.alone = card !== "" && !sources.busy && !sources.gpu;
+        if (nvidiaQuery.alone && nvidia) { out.gpu = nvidia.usage; out.gpuTemp = nvidia.temp; }
+        stats = out;
+        if (card === "" || card === "suspended" || card === "suspending") {
+            nvidia = null;
+            nvidiaQuery.rest = 0;
+            nvidiaQuery.idle = 0;
+        } else if (Date.now() >= nvidiaQuery.rest) nvidiaQuery.running = true;
     }
     Process {
         id: nvidiaQuery
@@ -76,7 +98,7 @@ Singleton {
             }
         }
     }
-    Timer { interval: 2000; running: root.watching > 0; repeat: true; triggeredOnStart: true; onTriggered: load.running = true }
+    Timer { interval: 2000; running: root.watching > 0; repeat: true; triggeredOnStart: true; onTriggered: root.sample() }
 
     Process {
         running: true

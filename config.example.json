@@ -10,6 +10,8 @@
   "wallpaperDir": "~/Pictures/Wallpapers",
   "weather": { "name": "London" },
   "polkit": true,
+  "opacity": 0.55,
+  "calendars": ["~/calendars"],
   "supersample": true,
   "idle": { "lock": 300, "screenOff": 330, "suspend": 0 },
   "lockCommand": "~/.local/share/hazel-lock/lock"

@@ -61,11 +61,17 @@ PanelWindow {
     }
     function register(kind, item) { spots.push({ kind: kind, item: item }); }
     // Opened by key or command: grow from the button for that menu if it is on screen, else from the controls.
-    // A password request grows from the middle of the bar, wherever that is in this view.
+    // A password request and the control center grow from the middle of the bar, wherever that is in this view.
     function middle() { return compact ? pill : weather.visible ? weather : load.visible ? load : controls; }
     function openKind(kind) {
         if (kind === "auth") {
             if (Permission.flow) open(kind, middle(), null);
+            return;
+        }
+        // The control center, asked for from the keyboard or a command, is pulled out of the middle too.
+        if (kind === "control") {
+            open(kind, middle(), null);
+            byKey = menuKind !== "";
             return;
         }
         const from = kind === "approve" ? "downloads" : kind;
@@ -139,7 +145,7 @@ PanelWindow {
             layer.smooth: true
             layer.textureSize: Qt.size(width * 2, height * 2)
             radius: 12
-            color: Theme.alpha(Theme.surface, 0.94)
+            color: Theme.veil(0.27)
             border.color: Theme.line
             Column {
                 id: tipColumn

@@ -18,8 +18,12 @@ Singleton {
     readonly property color secondary: role("mSecondary", "#ff9f67")
     readonly property color tertiary: role("mTertiary", "#cef058")
 
-    readonly property color card: alpha(surface, 0.76)
-    readonly property color panel: alpha(surface, 0.82)
+    // How solid the surfaces are, 1 being not see-through at all: "opacity" in the config. The compositor's
+    // blur shows through the rest.
+    readonly property real solid: Math.max(0.2, Math.min(Config.values.opacity ?? 0.55, 1))
+    function veil(more) { return alpha(surface, Math.min(solid + more, 1)); }
+    readonly property color card: veil(0)
+    readonly property color panel: veil(0.05)
     readonly property color line: alpha(ink, 0.14)
     readonly property color soft: alpha(ink, 0.11)
     readonly property color faded: alpha(ink, 0.78)

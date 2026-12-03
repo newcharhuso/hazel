@@ -8,6 +8,7 @@ Item {
     property real value: 0
     property bool adjustable: false
     property color fill: Theme.primary
+    property bool scrolls: false // the wheel moves it too
     signal moved(real value)
     height: adjustable ? 20 : 6
 
@@ -27,8 +28,13 @@ Item {
     MouseArea {
         anchors.fill: parent
         enabled: root.adjustable
+        preventStealing: true
         function at(x) { root.moved(Math.max(0, Math.min(1, x / width))); }
         onPressed: event => at(event.x)
         onPositionChanged: event => at(event.x)
+        onWheel: event => {
+            if (root.scrolls) root.moved(Math.max(0, Math.min(1, root.value + (event.angleDelta.y > 0 ? 0.05 : -0.05))));
+            else event.accepted = false;
+        }
     }
 }

@@ -72,9 +72,12 @@ Singleton {
         target: Hyprland
         function onRawEvent(event) {
             if (event.name === "configreloaded") root.blur();
-            if (/^(openwindow|closewindow|movewindow|workspace|focusedmon|changefloating|activespecial|activewindow|monitor|fullscreen|createworkspace|destroyworkspace|moveworkspace)/.test(event.name))
+            // Only the address of a newly focused window matters: "activewindow" repeats on every title change.
+            if (event.name === "activewindow" || (event.name === "activewindowv2" && "0x" + event.data === root.active)) return;
+            if (/^(openwindow|closewindow|movewindow|workspace|focusedmon|changefloating|activespecial|activewindowv2|monitor|fullscreen|createworkspace|destroyworkspace|moveworkspace|pin)/.test(event.name))
                 again.restart();
         }
     }
-    Timer { interval: 5000; running: true; repeat: true; onTriggered: root.refresh() }
+    // For changes no event announces.
+    Timer { interval: 30000; running: true; repeat: true; onTriggered: root.refresh() }
 }

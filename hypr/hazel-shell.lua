@@ -33,7 +33,7 @@ end
 local function menu(kind) return hl.dsp.exec_cmd(hazel .. " menu " .. kind) end
 hl.bind(mainMod .. " + R", menu("launcher"))
 hl.bind("SUPER_L", menu("launcher"), { release = true })
-hl.bind(mainMod .. " + D", menu("network"))
+hl.bind(mainMod .. " + D", menu("control"))
 hl.bind(mainMod .. " + escape", menu("session"))
 hl.bind(mainMod .. " + V", menu("clipboard"))
 hl.bind(mainMod .. " + W", menu("wallpaper"))

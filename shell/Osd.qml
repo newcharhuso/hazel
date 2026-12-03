@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
@@ -16,8 +15,6 @@ Scope {
     property bool showing: false
     property bool armed: false // the first readings are not changes
     readonly property var sink: Pipewire.defaultAudioSink
-    property string backlight: ""
-    property real last: -1
 
     PwObjectTracker { objects: [root.sink] }
     Timer { interval: 1500; running: true; onTriggered: root.armed = true }
@@ -40,24 +37,11 @@ Scope {
         function onMutedChanged() { root.volume(); }
     }
 
-    Process {
-        running: true
-        command: ["sh", "-c", "for d in /sys/class/backlight/*; do [ -e \"$d/brightness\" ] && echo \"$d\" && break; done"]
-        stdout: StdioCollector { onStreamFinished: root.backlight = text.trim() }
+    // The first reading is not a change.
+    Connections {
+        target: Displays
+        function onBacklightValueChanged() { if (Displays.backlightRead) root.show(0xEB7E, Displays.backlightValue); }
     }
-    FileView { id: limit; path: root.backlight ? root.backlight + "/max_brightness" : ""; blockLoading: true; printErrors: false }
-    FileView {
-        id: level
-        path: root.backlight ? root.backlight + "/brightness" : ""
-        printErrors: false
-        onLoaded: {
-            const now = Number(text()) / (Number(limit.text()) || 1);
-            if (root.last >= 0 && Math.abs(now - root.last) > 0.001) root.show(0xEB7E, now);
-            root.last = now;
-        }
-    }
-    // sysfs files report no changes, so look.
-    Timer { interval: 250; running: root.backlight !== ""; repeat: true; onTriggered: level.reload() }
 
     LazyLoader {
         active: root.showing

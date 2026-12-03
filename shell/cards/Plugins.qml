@@ -9,7 +9,7 @@ Card {
     padding: bar.compact ? 4 : 8
     Grid {
         anchors.horizontalCenter: parent.horizontalCenter
-        columns: card.bar.compact ? 1 : 3
+        columns: card.bar.compact ? 1 : 4
         spacing: card.bar.compact ? 2 : 8
         Tile {
             id: downloads
@@ -43,6 +43,17 @@ Card {
             tip: ["Phone"]
             Component.onCompleted: card.bar.register("phone", phone)
             onClicked: card.bar.open("phone", phone, null)
+        }
+        Tile {
+            id: display
+            bar: card.bar
+            code: 0xEB30
+            height: card.bar.compact ? 36 : 40
+            chosen: card.bar.menuSpot === display
+            tip: ["Displays", "Brightness " + Math.round(Displays.level(card.bar.output) * 100) + "%", "Scroll to change"]
+            Component.onCompleted: card.bar.register("display", display)
+            onClicked: card.bar.open("display", display, null)
+            onScrolled: steps => Displays.setLevel(card.bar.output, Displays.level(card.bar.output) + steps * 0.05)
         }
         Tile {
             id: power

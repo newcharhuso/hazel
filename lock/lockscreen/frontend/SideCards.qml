@@ -37,6 +37,23 @@ Item {
     readonly property var latest: ownWeather ?? otherWeather
     onLatestChanged: weather = latest
 
+    // Covers a player only gives a web address for are fetched by the Hazel shell and read from its cache.
+    property var kept: null
+    FileView {
+        path: Quickshell.env("HOME") + "/.cache/hazel/art/cover.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try { root.kept = JSON.parse(text()); } catch (e) { root.kept = null; }
+        }
+    }
+    readonly property string artwork: {
+        const url = player?.trackArtUrl ?? "";
+        if (url.startsWith("file://")) return url;
+        return url !== "" && kept?.url === url ? "file://" + kept.file : "";
+    }
+
     function snapshot(text) {
         try {
             const data = JSON.parse(text).snapshot;
@@ -143,22 +160,22 @@ Item {
         }
     }
 
-    // Media controls, so music can be paused without unlocking.
+    // Media controls, so music can be paused without unlocking. As wide as the row of cards under it.
     Card {
         visible: root.player !== null
-        x: (parent.width - width) / 2
-        y: parent.height - root.rowHeight - 40 - 8 - height
-        width: 480; height: 76
+        x: below.x
+        y: below.y - 8 - height
+        width: below.width; height: 76
         Rectangle {
             id: art
             x: 12; anchors.verticalCenter: parent.verticalCenter
             width: 52; height: 52; radius: 8; clip: true
             color: Qt.rgba(1, 247 / 255, 233 / 255, 0.08)
-            // Only local artwork: the lock screen makes no network requests.
+            // Only local files: the lock screen makes no network requests.
             Image {
                 id: cover
                 anchors.fill: parent
-                source: root.player && root.player.trackArtUrl.startsWith("file://") ? root.player.trackArtUrl : ""
+                source: root.artwork
                 fillMode: Image.PreserveAspectCrop
                 sourceSize.width: 104; sourceSize.height: 104
             }
@@ -166,12 +183,13 @@ Item {
         }
         Column {
             x: 76; anchors.verticalCenter: parent.verticalCenter
-            width: 192
+            width: parent.width - x - transport.width - 12
             spacing: 2
             Label { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: root.player?.trackTitle ?? "" }
             Label { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: root.player?.trackArtist ?? ""; color: root.faded; font.pixelSize: 13 }
         }
         Row {
+            id: transport
             anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
             Button {
                 objectName: "previousButton"
@@ -195,6 +213,7 @@ Item {
     }
 
     Row {
+        id: below
         x: (parent.width - width) / 2
         y: parent.height - height - 40
         spacing: 8

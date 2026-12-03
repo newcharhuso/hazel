@@ -161,7 +161,9 @@ brightness. `shell/hazel night` toggles it everywhere. There is no night light s
 
 - Clipboard history is stored **unencrypted** in `~/.local/state/hazel-clipboard`, readable only by
   you. Copies that password managers mark as secret are skipped.
-- The title and artist of what is playing show on the lock screen.
+- The title, artist and cover of what is playing show on the lock screen. The lock screen itself makes no
+  network requests: where a player only gives a web address, the shell fetches the cover and keeps just the
+  current one in `~/.cache/hazel/art`.
 
 ## Credits and license
 

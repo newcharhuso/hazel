@@ -160,15 +160,6 @@ Column {
         Event { required property var modelData; event: modelData; dated: true; onClicked: root.chosen = modelData.date }
     }
 
-    // Small: importing is done once in a while.
-    IconButton {
-        visible: root.loaded && root.files === 0 && root.dialog
-        code: 0xEC91
-        label: "Import .ics"
-        outline: true
-        height: 24
-        onClicked: root.bring()
-    }
     Label {
         width: parent.width
         visible: text !== ""

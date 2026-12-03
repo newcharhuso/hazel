@@ -248,6 +248,7 @@ Menu {
             Row {
                 anchors.right: parent.right
                 spacing: 2
+                IconButton { code: 0xEC91; visible: sheet.dialog; onClicked: sheet.bring() } // import an .ics file
                 IconButton { code: 0xEA60; onClicked: sheet.shift-- }
                 IconButton { code: 0xEA61; onClicked: sheet.shift++ }
                 IconButton { code: 0xEA28; onClicked: menu.show("calendar") }

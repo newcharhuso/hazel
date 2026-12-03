@@ -178,6 +178,9 @@ the device offers it.
 The sidebar, menus and popups are see-through, so the compositor's blur shows behind them; `"opacity"`
 in the config sets how solid they are (0.2 to 1).
 
+Right click a program in the dock for its windows (bring here, float, close), a new window, its desktop
+actions, pinning, and its tray menu; middle click opens a new window.
+
 The calendar shows events from iCalendar (`.ics`) files: import them from its header (the picker needs
 `kdialog` or `zenity`; copies are kept in `~/.local/share/hazel-calendars`), or list files and folders under
 `"calendars"` in the config. Nothing is synced; import a newer export to update.

@@ -32,7 +32,7 @@ PanelWindow {
     property var spots: []
 
     // Room for the widest menu beside the full bar; only the painted parts take input.
-    readonly property int reach: 640
+    readonly property int reach: 730
     anchors { top: true; bottom: true; left: true }
     margins.left: preview ? 236 : 0
     implicitWidth: Math.min((10 + 216 + reach) * k, screen.width - margins.left)

@@ -50,11 +50,12 @@ Card {
                     anchors.fill: parent
                     enabled: cell.app !== null
                     hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     cursorShape: Qt.PointingHandCursor
                     onContainsMouseChanged: card.bar.hint(containsMouse ? cell : null, cell.app ? [cell.app.tray?.title || cell.app.id] : [])
                     onClicked: event => {
-                        if (event.button === Qt.RightButton && cell.app.tray?.hasMenu) card.bar.open("tray", cell, cell.app.tray);
+                        if (event.button === Qt.RightButton) card.bar.open("dock", cell, cell.app.cls);
+                        else if (event.button === Qt.MiddleButton) DesktopEntries.heuristicLookup(cell.app.id)?.execute();
                         else Apps.launch(cell.app);
                     }
                 }

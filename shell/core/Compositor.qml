@@ -40,6 +40,16 @@ Singleton {
     }
     function focusWorkspace(id) { Quickshell.execDetached(["hyprctl", "dispatch", `hl.dsp.focus({ workspace = ${id} })`]); }
     function focusWindow(address) { Quickshell.execDetached(["hyprctl", "dispatch", `hl.dsp.focus({ window = "address:${address}" })`]); }
+    // For one window by its address; one that is gone is left alone.
+    function onWindow(call) { Quickshell.execDetached(["hyprctl", "dispatch", call]); again.restart(); }
+    function closeWindow(address) { onWindow(`hl.dsp.window.close({ window = "address:${address}" })`); }
+    function toggleFloating(address) { onWindow(`hl.dsp.window.float({ action = "toggle", window = "address:${address}" })`); }
+    function bringWindow(address, monitor) {
+        const shown = monitors.find(m => m.name === monitor)?.activeWorkspace;
+        if (!shown) return;
+        const to = shown.id > 0 ? shown.id : JSON.stringify("name:" + shown.name);
+        onWindow(`hl.dsp.window.move({ workspace = ${to}, follow = true, window = "address:${address}" })`);
+    }
     function refresh() { if (query.running) again.restart(); else query.running = true; }
 
     // Blur behind the translucent cards. The shell registers the rule itself, so it needs no line in the

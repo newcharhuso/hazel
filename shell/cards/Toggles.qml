@@ -16,7 +16,7 @@ Card {
             bar: card.bar
             code: Store.dnd ? 0xECE9 : 0xEA35
             lit: Store.dnd
-            tip: [Store.dnd ? "Do Not Disturb is on" : "Do Not Disturb"]
+            tip: [Store.dnd ? "DND is on" : "DND"]
             onClicked: { Store.dnd = !Store.dnd; Store.save(); }
         }
         Tile {

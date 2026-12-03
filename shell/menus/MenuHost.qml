@@ -14,7 +14,7 @@ Item {
     readonly property var pages: ({
         downloads: "Downloads.qml", approve: "Approve.qml", auth: "Auth.qml", calendar: "Calendar.qml", session: "Session.qml", audio: "Audio.qml",
         battery: "Battery.qml", media: "Media.qml", launcher: "Launcher.qml", notifications: "Notifications.qml",
-        tray: "TrayMenu.qml", network: "Network.qml", bluetooth: "Bluetooth.qml", clipboard: "Clipboard.qml",
+        tray: "TrayMenu.qml", dock: "DockMenu.qml", network: "Network.qml", bluetooth: "Bluetooth.qml", clipboard: "Clipboard.qml",
         wallpaper: "Wallpapers.qml", phone: "Phone.qml", control: "Control.qml", display: "Display.qml"
     })
 
@@ -29,5 +29,5 @@ Item {
         }
     }
     onKindChanged: loader.refresh()
-    Connections { target: root.bar; function onMenuArgChanged() { if (root.bar.menuKind === "tray") loader.refresh(); } }
+    Connections { target: root.bar; function onMenuArgChanged() { if (root.bar.menuKind === "tray" || root.bar.menuKind === "dock") loader.refresh(); } }
 }

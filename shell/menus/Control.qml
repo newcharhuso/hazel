@@ -16,7 +16,7 @@ Menu {
     property string page: ""
     readonly property var pages: ({
         network: "Network.qml", bluetooth: "Bluetooth.qml", notifications: "Notifications.qml", audio: "Audio.qml",
-        display: "Display.qml", battery: "Battery.qml", media: "Media.qml", session: "Session.qml"
+        display: "Display.qml", battery: "Battery.qml", media: "Media.qml", session: "Session.qml", calendar: "Calendar.qml", phone: "Phone.qml"
     })
     function show(kind) {
         if (!pages[kind]) return;
@@ -35,7 +35,14 @@ Menu {
     onRevealChanged: if (reveal === 0 && page === "") inner.source = "" // gone only once out of sight
     title: "Control center"
     titleCode: 0xEC38
-    menuWidth: 420
+    menuWidth: 700
+    // Two columns side by side, as tall as the left one: about square, taller only if the screens' sliders
+    // need it. The switches grow to fill a square, within reason.
+    readonly property int column: Math.floor((width - 14) / 2)
+    readonly property int body: Math.max(left.implicitHeight, 560)
+    implicitHeight: head + body
+    readonly property real beneath: volumeLabel.height + volume.height + 2 + night.height + 4 * 6 + 6 + shine.height
+    readonly property int tile: 62 + Math.max(0, Math.min(22, Math.floor((menuWidth - 28 - head - beneath - 3 * 62 - 2 * 6) / 3)))
 
     readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
     readonly property var network: wifi ? [...wifi.networks.values].find(n => n.connected) ?? null : null
@@ -64,8 +71,8 @@ Menu {
         property string more: ""
         readonly property color content: on ? Theme.primaryInk : Theme.ink
         signal clicked
-        width: Math.floor((menu.width - 12) / 3)
-        height: 62
+        width: Math.floor((menu.column - 12) / 3)
+        height: menu.tile
         radius: 13
         color: on ? Theme.primary : Theme.alpha(Theme.ink, area.containsMouse ? 0.13 : 0.07)
         border.width: 1
@@ -89,13 +96,21 @@ Menu {
             onClicked: menu.show(quick.more)
         }
         Column {
-            x: 10
-            width: parent.width - 16
+            x: 8
+            width: parent.width - 11
             anchors { bottom: parent.bottom; bottomMargin: 6 }
             Label { width: parent.width; text: quick.title; font.pixelSize: 11; color: quick.content }
             Label { width: parent.width; text: quick.detail; font.pixelSize: 9; color: Theme.alpha(quick.content, 0.72) }
         }
     }
+
+    Row {
+    id: panes
+    spacing: 14
+    Column {
+    id: left
+    width: menu.column
+    spacing: 6
 
     // The switches, sound and night light: the stretch an opened menu takes over.
     Item {
@@ -139,7 +154,7 @@ Menu {
                 }
                 Quick {
                     code: on ? 0xECE9 : 0xEA35
-                    title: "Do Not Disturb"
+                    title: "DND"
                     on: Store.dnd
                     detail: on ? "No popups" : "Popups on"
                     more: "notifications"
@@ -188,8 +203,9 @@ Menu {
                 }
             }
 
-            Label { topPadding: 6; text: "Volume"; font.pixelSize: 11; color: Theme.faded }
+            Label { id: volumeLabel; topPadding: 6; text: "Volume"; font.pixelSize: 11; color: Theme.faded }
             Slide {
+                id: volume
                 code: menu.sink?.audio?.muted ? 0xF1C3 : 0xEB51
                 value: menu.sink?.audio?.volume ?? 0
                 onTapped: if (menu.sink?.audio) menu.sink.audio.muted = !menu.sink.audio.muted
@@ -197,7 +213,7 @@ Menu {
             }
 
             Item { width: 1; height: 2 }
-            NightLight { bar: menu.bar }
+            NightLight { id: night; bar: menu.bar }
         }
         Rectangle {
             anchors.fill: parent
@@ -214,10 +230,49 @@ Menu {
         }
     }
 
-    Brightness { bar: menu.bar }
+    Brightness { id: shine; bar: menu.bar }
+    }
+
+    // The calendar, the phone, and what is playing.
+    Item {
+    width: menu.column
+    height: menu.body
+    Column {
+        id: sheetColumn
+        width: parent.width
+        spacing: 6
+        Item {
+            width: parent.width
+            height: 28
+            Label { anchors.verticalCenter: parent.verticalCenter; x: 4; text: Config.date(sheet.month, "MMMM yyyy"); font.pixelSize: 13 }
+            Row {
+                anchors.right: parent.right
+                spacing: 2
+                IconButton { code: 0xEA60; onClicked: sheet.shift-- }
+                IconButton { code: 0xEA61; onClicked: sheet.shift++ }
+                IconButton { code: 0xEA28; onClicked: menu.show("calendar") }
+            }
+        }
+        // As many events as there is room for beside the phone.
+        Month { id: sheet; bar: menu.bar; cellHeight: 32; rows: Math.max(1, Math.floor((menu.body - (playing.visible ? 80 : 0) - (System.phone ? mobile.least : 0) - 276) / 50)) }
+    }
+
+    PhoneCard {
+        id: mobile
+        bar: menu.bar
+        visible: System.phone
+        anchors {
+            left: parent.left; right: parent.right
+            top: sheetColumn.bottom; topMargin: 8
+            bottom: playing.visible ? playing.top : parent.bottom; bottomMargin: playing.visible ? 8 : 0
+        }
+        onExpand: menu.show("phone")
+    }
 
     // What is playing, led by its cover; a click opens the full player.
     Rectangle {
+        id: playing
+        anchors.bottom: parent.bottom
         visible: menu.player !== null
         width: parent.width
         height: 72
@@ -243,5 +298,7 @@ Menu {
             IconButton { code: menu.player?.isPlaying ? 0xED45 : 0xED46; prominent: true; onClicked: menu.player.togglePlaying() }
             IconButton { code: 0xED49; enabled: menu.player?.canGoNext ?? false; onClicked: menu.player.next() }
         }
+    }
+    }
     }
 }

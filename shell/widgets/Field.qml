@@ -1,0 +1,27 @@
+import QtQuick
+import qs.core
+
+// One line of text, handed over with Enter.
+Rectangle {
+    id: field
+
+    property string hint: ""
+    signal entered(string text)
+    signal abandoned
+    function grab() { input.forceActiveFocus(); }
+    width: parent ? parent.width : 0
+    height: 34
+    radius: 10
+    color: Theme.soft
+
+    TextInput {
+        id: input
+        x: 11; width: parent.width - 22
+        anchors.verticalCenter: parent.verticalCenter
+        color: Theme.ink; font.family: Theme.font; font.pixelSize: 12
+        clip: true
+        onAccepted: if (text.trim()) { field.entered(text.trim()); text = ""; }
+        Keys.onEscapePressed: { text = ""; focus = false; field.abandoned(); }
+        Label { width: parent.width; visible: input.text === ""; text: field.hint; font.pixelSize: 12; color: Theme.faded }
+    }
+}

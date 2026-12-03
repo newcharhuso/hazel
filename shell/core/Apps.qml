@@ -19,9 +19,22 @@ Singleton {
         return picture(entry?.icon ?? name, "application-x-executable");
     }
 
+    // Pinned are the config's programs, plus those pinned from the dock, less those unpinned there.
+    readonly property var pins: Config.pinned.filter(p => !Store.undocked.includes(p.class.toLowerCase())).concat(Store.docked)
+    function pinned(cls) { return pins.some(p => p.class.toLowerCase() === cls.toLowerCase()); }
+    function pin(cls, id, on) {
+        const key = cls.toLowerCase(), configured = Config.pinned.some(p => p.class.toLowerCase() === key);
+        const added = Store.docked.filter(p => p.class.toLowerCase() !== key), removed = Store.undocked.filter(c => c !== key);
+        if (on && !configured) added.push({ id: id, class: cls });
+        if (!on && configured) removed.push(key);
+        Store.docked = added;
+        Store.undocked = removed;
+        Store.save();
+    }
+
     readonly property var model: {
         const apps = [], byClass = {};
-        for (const p of Config.pinned) {
+        for (const p of pins) {
             const app = { id: p.id, cls: p.class, windows: [], tray: null, active: false };
             apps.push(app);
             byClass[p.class.toLowerCase()] = app;

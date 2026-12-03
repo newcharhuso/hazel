@@ -12,6 +12,8 @@ Singleton {
     property alias night: saved.night // monitor name to { on, temp }
     property alias dim: saved.dim // monitor name to software brightness
     property alias pins: saved.pins // applications pinned in the launcher, by desktop id
+    property alias docked: saved.docked // programs pinned from the dock, as { id, class }
+    property alias undocked: saved.undocked // classes of the config's pins that were unpinned there
     property alias launches: saved.launches // desktop id to how often it was started
     property alias autoProfile: saved.autoProfile // switch power profiles with the charger
     property alias powerSource: saved.powerSource // the source that was last acted on
@@ -43,6 +45,8 @@ Singleton {
             property bool autoProfile: false
             property var pins: []
             property var launches: ({})
+            property var docked: []
+            property var undocked: []
             property string powerSource: ""
             property string powerBefore: ""
             property bool syncNight: false

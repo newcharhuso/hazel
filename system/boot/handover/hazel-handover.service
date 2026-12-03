@@ -1,0 +1,8 @@
+[Unit]
+Description=Keep the boot splash on screen until Hyprland is there
+After=plymouth-quit.service
+
+[Service]
+ExecStart=/usr/local/lib/hazel/handover
+# whatever happens, the splash must not be left holding the screen
+ExecStopPost=-/bin/sh -c '[ "$$SERVICE_RESULT" = success ] || /usr/bin/plymouth quit'

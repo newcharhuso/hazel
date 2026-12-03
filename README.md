@@ -6,6 +6,17 @@ The sidebar replaces the top bar and dock; every button stretches out of the bar
 Ported from [pond-interface](https://github.com/bflycomputer/pond-interface) (Butterfly
 Interaction Inc.). The earlier version, a plugin for the Noctalia shell, is on the `noctalia` branch.
 
+[![Watch the demo video](media/video-preview.jpg)](media/hazel-demo.mp4)
+
+*The picture opens the demo video (80 seconds, with stand-in data).*
+
+| | |
+|---|---|
+| ![Sidebar on an empty workspace](media/desktop.jpg) | ![Compact sidebar beside the themed file manager and terminal](media/terminal.jpg) |
+| ![Control center](media/control-center.jpg) | ![Notifications with buttons and a reply](media/notifications.jpg) |
+| ![Lock screen](media/lock-screen.jpg) | ![Boot menu](media/boot-menu.jpg) |
+| ![Disk password screen](media/disk-password.jpg) | |
+
 ## Features
 
 - A sidebar with **two views** and an animated change between them: full on an empty workspace, compact
@@ -18,6 +29,8 @@ Interaction Inc.). The earlier version, a plugin for the Noctalia shell, is on t
   locking, screen-off and suspend, staying awake, and the polkit password prompt.
 - A **privacy indicator** while something uses the microphone, a camera or screen capture.
 - A **lock screen** with clock, weather and media controls.
+- Optional **boot screens** to match: the Limine menu, the splash and disk password screen, and the
+  splash held until the desktop appears.
 
 ## Requirements
 
@@ -73,6 +86,45 @@ Terminals can match the bar: add `include ~/.local/share/hazel/palette/kitty.con
 For [Luciole](https://github.com/noctalia-dev/luciole), copy `palette/luciole-colors.toml` to
 `~/.config/luciole/colors.toml`. For Helium or another Chromium browser, open its extensions page, turn on
 developer mode and use "Load unpacked" on `palette/helium`.
+
+## Boot screens
+
+All optional, in `system/boot/`, and written for a CachyOS-like setup. Each script shows what it will
+change, asks first and has an `undo`. They draw from the wallpaper chosen in Hazel, so run them again
+after changing it. They change how the computer starts: read the script first, and keep a USB stick that
+can boot.
+
+| Script | Does | Expects |
+|---|---|---|
+| `sh system/boot/limine/apply.sh` | themes the Limine boot menu; entries stay as they are | Limine with its config locked in (`ENABLE_ENROLL_LIMINE_CONFIG=yes`), `sbctl`, `python-pillow` |
+| `sh system/boot/plymouth/apply.sh` | splash and disk password screen, for the running kernel only; `all` for every kernel | the above, `limine-mkinitcpio-hook`, Plymouth already in the startup image |
+| `sh system/boot/handover/apply.sh` | keeps the splash, as a still picture, until Hyprland takes the screen; quietens the automatic login | Hyprland started after an automatic login on the first console, no login screen service |
+
+`limine/vm-test.sh` and `plymouth/vm-test.sh` show the results in a virtual machine first
+(`qemu-base`, `edk2-ovmf`, `mkinitcpio-busybox`).
+
+**If the password screen misbehaves,** `Esc` switches to a plain text prompt. That does not help if
+Plymouth or the graphics driver has stopped. A kernel still on the old splash, an older snapshot in the
+boot menu or a USB stick are the other ways in.
+
+**For the handover,** the shell must print nothing before Hyprland starts. Start it first in your shell's
+startup file and send its messages elsewhere:
+
+```sh
+if [ "$(tty)" = "/dev/tty1" ]; then
+  mkdir -p ~/.cache
+  start-hyprland >| ~/.cache/hyprland-start.log 2>&1
+fi
+```
+
+If Hyprland has not taken the screen within 25 seconds, the text console comes back. The quiet login also
+creates `~/.hushlogin`.
+
+**A short black screen remains** between the splash and the desktop. Matching refresh rates or the
+background colour did not remove it here; it appears to come from Hyprland's first screen setup.
+[Omarchy carries patches](https://github.com/omacom/omarchy-pkgs/pull/3719) for Aquamarine and
+[Hyprland](https://github.com/omacom/omarchy-pkgs/pull/3722) aimed at this, and says it means to send
+changes upstream. Worth another look after later Hyprland releases.
 
 ## Keys
 
@@ -166,6 +218,8 @@ brightness. `shell/hazel night` toggles it everywhere. There is no night light s
 | `lock/` | the lock screen and its QML plugin sources |
 | `systemd/` | `hazel-lock`, `hazel-clipboard` user services |
 | `system/` | the optional `ppd-noboost` root service |
+| `system/boot/` | the optional boot menu, splash and handover |
+| `media/` | screenshots and the demo video |
 | `palette/` | the Hazel colour palette |
 | `hypr/` | key bindings and autostart |
 

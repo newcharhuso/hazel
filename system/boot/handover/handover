@@ -1,0 +1,27 @@
+#!/bin/sh
+# Run by hazel-handover.service. Plymouth has stopped drawing and let go of the screen but is still holding
+# its last picture. It is ended once Hyprland has taken the screen, or, if Hyprland does not come, ended the
+# ordinary way so that the text console returns.
+#     handover [SECONDS to wait]
+limit=${1:-25}
+run=${HAZEL_RUN:-/run/user}
+
+compositor() {
+    for socket in "$run"/*/hypr/*/.socket.sock; do
+        [ -S "$socket" ] && pgrep -x Hyprland >/dev/null && return 0
+    done
+    return 1
+}
+
+left=$((limit * 2))
+while [ $left -gt 0 ]; do
+    plymouth --ping 2>/dev/null || exit 0
+    if compositor; then
+        sleep 2 # time for its first picture
+        compositor && exec plymouth quit --retain-splash
+    fi
+    sleep 0.5
+    left=$((left - 1))
+done
+echo "Hyprland did not take the screen within $limit seconds; bringing the console back"
+exec plymouth quit

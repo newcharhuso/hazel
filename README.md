@@ -93,6 +93,9 @@ Downloads come from the Download Manager's standalone engine, `downloadsd`:
 the shell reads its snapshot, sends it `downloads-ctl` commands, edits `~/.config/downloads/config`, and draws
 the lists, the approval prompt (with its chime) and the settings itself. Without the engine the menu says so.
 
+Notifications offer what their sender does: opening on click, its buttons, and a reply line where it takes
+inline replies, both in the popup and afterwards in the notifications menu while the sender keeps it open.
+
 The shell is also the session's polkit agent: when a program needs permission, the password prompt opens
 from the middle of the sidebar and stays until you answer or cancel it. Set `"polkit": false` in the
 config to use another agent instead.
@@ -115,7 +118,9 @@ the device offers it.
 The sidebar, menus and popups are see-through, so the compositor's blur shows behind them; `"opacity"`
 in the config sets how solid they are (0.2 to 1).
 
-Right click a program in the dock for its windows (bring here, float, close), a new window, its desktop
+The dock's free cell adds an application to it (with every row full, a small button that shows on
+hover), as does the corner button on an application in the
+launcher (`Ctrl+D`). Right click a program in the dock for its windows (bring here, float, close), a new window, its desktop
 actions, pinning, and its tray menu; middle click opens a new window.
 
 The calendar shows events from iCalendar (`.ics`) files: import them from its header (the picker needs

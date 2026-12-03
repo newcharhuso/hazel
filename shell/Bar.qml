@@ -43,7 +43,7 @@ PanelWindow {
     // Under floating and fullscreen windows, except while a menu is open.
     WlrLayershell.layer: menuCard || preview ? WlrLayer.Overlay : WlrLayer.Bottom
     WlrLayershell.keyboardFocus: menuKind === "" ? WlrKeyboardFocus.None
-        : byKey || menuKind === "auth" || menuKind === "approve" || menuKind === "launcher" || menuKind === "clipboard" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
+        : byKey || menuKind === "auth" || menuKind === "approve" || menuKind === "launcher" || menuKind === "dockadd" || menuKind === "clipboard" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
     IdleInhibitor { window: bar; enabled: Idle.caffeine }
     mask: Region {
         width: bar.menuCard ? bar.width : (10 + bar.side) * bar.k
@@ -95,6 +95,8 @@ PanelWindow {
         menuSpot = item === card ? null : item;
         menuKind = kind;
         menu.kind = kind;
+        // In the narrow bar the dock is one tall card: its menu comes out of the icon that was clicked.
+        geometry.fromIcon = compact && kind === "dock" && menuSpot !== null;
         geometry.update();
         geometry.settle();
         opening.restart();
@@ -187,23 +189,34 @@ PanelWindow {
             property real bottom: 0
             property real height: 0
             property bool easing: false
+            property bool fromIcon: false
+            property real iconTop: 0
+            property real iconBottom: 0
             Behavior on height { enabled: geometry.easing; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
             readonly property real edge: 10 + bar.side
             readonly property real width: Math.min(menu.menuWidth, root.width - edge - 10)
-            readonly property real wanted: Math.min(Math.max(menu.wanted, bottom - top + 40, 120), root.height - 20)
-            readonly property real y: Math.max(10, Math.min((top + bottom) / 2 - height / 2, root.height - 10 - height))
+            readonly property real wanted: Math.min(Math.max(menu.wanted, fromIcon ? 0 : bottom - top + 40, 120), root.height - 20)
+            readonly property real middle: fromIcon ? (iconTop + iconBottom) / 2 : (top + bottom) / 2
+            readonly property real y: Math.max(10, Math.min(middle - height / 2, root.height - 10 - height))
             readonly property bool joinedTop: top - y < 20
             readonly property bool joinedBottom: y + height - bottom < 20
             readonly property real g: Math.max(0, bar.openness)
-            readonly property real drawnTop: joinedTop ? top + (y - top) * Math.min(g, 1) : top
-            readonly property real drawnBottom: joinedBottom ? bottom + (y + height - bottom) * Math.min(g, 1) : bottom
-            readonly property real panelTop: joinedTop ? drawnTop : top + (y - top) * Math.min(g, 1)
-            readonly property real panelBottom: joinedBottom ? drawnBottom : bottom + (y + height - bottom) * Math.min(g, 1)
+            // The panel unfolds from the card, or from the icon.
+            readonly property real panelTop: (fromIcon ? iconTop : top) + (y - (fromIcon ? iconTop : top)) * Math.min(g, 1)
+            readonly property real panelBottom: (fromIcon ? iconBottom : bottom) + (y + height - (fromIcon ? iconBottom : bottom)) * Math.min(g, 1)
+            // An end of the card that the panel all but meets, or passes by a little, moves along with it.
+            readonly property real drawnTop: joinedTop && (!fromIcon || panelTop < top) ? panelTop : top
+            readonly property real drawnBottom: joinedBottom && (!fromIcon || panelBottom > bottom) ? panelBottom : bottom
             function update() {
                 if (!bar.menuCard) return;
                 const at = bar.menuCard.mapToItem(root, 0, 0);
                 top = at.y;
                 bottom = at.y + bar.menuCard.height;
+                // Kept if the icon goes while its menu is up: closing the last window takes it away.
+                if (fromIcon && bar.menuSpot) {
+                    iconTop = bar.menuSpot.mapToItem(root, 0, 0).y;
+                    iconBottom = iconTop + bar.menuSpot.height;
+                }
             }
             function settle() { easing = false; height = Qt.binding(() => wanted); easing = true; }
         }

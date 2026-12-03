@@ -18,6 +18,17 @@ PanelWindow {
     implicitWidth: 360
     implicitHeight: Math.max(1, stack.implicitHeight)
     color: "transparent"
+    // The popup being answered takes the keyboard until it is sent, dropped with Escape, or left by a click
+    // elsewhere. The grab waits for the surface to have taken its new keyboard mode.
+    property var answered: null
+    readonly property bool answering: answered !== null && Notices.popups.includes(answered)
+    onAnsweringChanged: {
+        if (answering) grabbing.restart();
+        else { grabbing.stop(); grab.active = false; }
+    }
+    HyprlandFocusGrab { id: grab; windows: [root]; onCleared: root.answered = null }
+    Timer { id: grabbing; interval: 120; onTriggered: grab.active = root.answering }
+    WlrLayershell.keyboardFocus: answering ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "hazel-shell"
 
@@ -45,13 +56,19 @@ PanelWindow {
                 color: Theme.veil(0.2)
                 border.color: critical ? Theme.error : Theme.line
 
-                function leave() { Notices.hide(modelData); modelData.expire(); }
-                // Seconds, as the sender asked; otherwise six. Urgent ones stay, and pointing at one holds it.
+                function leave() {
+                    const note = modelData, keep = Notices.offers(note);
+                    Notices.hide(note);
+                    if (!keep) note.expire();
+                }
+                // As long as the sender asked, in milliseconds; otherwise six seconds. Urgent ones stay, and
+                // pointing at one holds it.
                 Timer {
-                    interval: card.modelData.expireTimeout > 0 ? card.modelData.expireTimeout * 1000 : 6000
-                    running: !card.critical && !area.containsMouse
+                    interval: card.modelData.expireTimeout > 0 ? card.modelData.expireTimeout : 6000
+                    running: !card.critical && !pointed.hovered && !(root.answering && root.answered === card.modelData)
                     onTriggered: card.leave()
                 }
+                HoverHandler { id: pointed }
                 MouseArea {
                     id: area
                     anchors.fill: parent
@@ -59,10 +76,11 @@ PanelWindow {
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     cursorShape: Qt.PointingHandCursor
                     onClicked: event => {
-                        const action = card.modelData.actions.find(a => a.identifier === "default");
+                        const note = card.modelData, action = Notices.opener(note);
+                        Notices.hide(note);
+                        // Opening it ends it unless the sender keeps it; either way there is nothing to dismiss twice.
                         if (event.button === Qt.LeftButton && action) action.invoke();
-                        Notices.hide(card.modelData);
-                        card.modelData.dismiss();
+                        else note.dismiss();
                     }
                 }
                 ClippingRectangle {
@@ -84,22 +102,17 @@ PanelWindow {
                     Label {
                         width: parent.width
                         visible: text !== ""
-                        text: card.modelData.body.replace(/<[^>]*>/g, "")
+                        text: Notices.plain(card.modelData.body)
                         wrapMode: Text.Wrap; maximumLineCount: 4
                         font.pixelSize: 12; color: Theme.alpha(Theme.ink, 0.85)
                     }
-                    Flow {
+                    NoticeActions {
                         width: parent.width
-                        spacing: 4
-                        Repeater {
-                            model: card.modelData.actions.filter(a => a.identifier !== "default" && a.text)
-                            IconButton {
-                                required property var modelData
-                                label: modelData.text
-                                color: Theme.soft
-                                onClicked: { modelData.invoke(); Notices.hide(card.modelData); }
-                            }
-                        }
+                        note: card.modelData
+                        replying: root.answering && root.answered === card.modelData
+                        onReplyAsked: root.answered = card.modelData
+                        onReplyDropped: root.answered = null
+                        onActed: { root.answered = null; Notices.hide(card.modelData); }
                     }
                 }
             }

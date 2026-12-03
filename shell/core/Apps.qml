@@ -32,6 +32,19 @@ Singleton {
         Store.save();
     }
 
+    // The dock's pin for an application, however its id or window class was written.
+    function pinOf(entry) {
+        if (!entry) return null;
+        const names = [entry.id, entry.startupClass].filter(n => n).map(n => n.toLowerCase());
+        return pins.find(p => names.includes(p.class.toLowerCase()) || names.includes(p.id.toLowerCase())
+            || DesktopEntries.heuristicLookup(p.id)?.id === entry.id) ?? null;
+    }
+    function toggleEntry(entry) {
+        const found = pinOf(entry);
+        if (found) pin(found.class, found.id, false);
+        else pin(entry.startupClass || entry.id, entry.id, true);
+    }
+
     readonly property var model: {
         const apps = [], byClass = {};
         for (const p of pins) {
@@ -43,6 +56,12 @@ Singleton {
             if (!c.mapped || !c.class) continue;
             const key = c.class.toLowerCase();
             let app = byClass[key];
+            if (!app) {
+                // A pin made from the application list may not know the class its windows use.
+                const id = DesktopEntries.heuristicLookup(c.class)?.id;
+                app = id ? apps.find(a => a.id === id) : undefined;
+                if (app) { byClass[key] = app; app.cls = c.class; }
+            }
             if (!app) {
                 app = { id: c.class, cls: c.class, windows: [], tray: null, active: false };
                 byClass[key] = app;

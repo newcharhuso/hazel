@@ -15,6 +15,18 @@ Singleton {
     property var popups: [] // live notifications currently on screen
     readonly property double run: Date.now() // keeps ids of different runs apart
 
+    // A body without the markup some senders put in it, though markup isn't offered; line breaks stay.
+    function plain(body) {
+        const entities = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+        return body.replace(/<br\s*\/?>/gi, "\n").replace(/<\/?(?:b|i|u|s|em|strong|p|a|img|span|font|tt)(?:\s[^<>]*)?\/?>/gi, "")
+            .replace(/&(amp|lt|gt|quot|apos|nbsp);/g, (m, name) => entities[name]);
+    }
+    // A notification stays alive after its popup while it still offers something to do, so that it can be
+    // done from the list. One whose sender set a time, or that offers nothing, ends with its popup.
+    function offers(note) { return !note.transient && note.expireTimeout <= 0 && (note.hasInlineReply || note.actions.length > 0); }
+    function live(key) { return (server.item?.trackedNotifications.values ?? []).find(n => run + ":" + n.id === key) ?? null; }
+    function opener(note) { return note?.actions.find(a => a.identifier === "default") ?? null; }
+    function buttons(note) { return note?.actions.filter(a => a.identifier !== "default" && a.identifier !== "inline-reply" && a.text) ?? []; }
     function markSeen() {
         seen = Date.now();
         seenFile.setText(String(seen));
@@ -44,8 +56,12 @@ Singleton {
             bodyMarkupSupported: false
             actionsSupported: true
             imageSupported: true
+            inlineReplySupported: true
             onNotification: note => {
                 note.tracked = true;
+                // Not kept without end.
+                const kept = trackedNotifications.values;
+                if (kept.length > 50) kept.slice(0, kept.length - 50).forEach(n => n.expire());
                 root.record(note);
                 if (!Store.dnd || note.urgency === NotificationUrgency.Critical)
                     root.popups = [note].concat(root.popups).slice(0, 4);

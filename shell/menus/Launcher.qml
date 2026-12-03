@@ -4,10 +4,13 @@ import qs.core
 import qs.widgets
 
 // Applications: a grid with the pinned ones first and the rest by how often they are started; typing
-// turns it into a ranked list. Right click or Ctrl+P pins.
+// turns it into a ranked list. Right click or Ctrl+P pins here, the corner button or Ctrl+D to the dock.
+// Opened from the dock's free cell, a click adds to or takes from the dock.
 Menu {
     id: menu
-    title: "Apps"
+    property bool adding: false
+    Component.onCompleted: adding = bar.menuKind === "dockadd"
+    title: adding ? "Add to the dock" : "Apps"
     menuWidth: 460
     implicitHeight: 540
     readonly property int columns: 5
@@ -16,8 +19,10 @@ Menu {
     readonly property var all: [...DesktopEntries.applications.values].filter(e => !e.noDisplay)
     function used(e) { return Store.launches[e.id] ?? 0; }
     function order(a, b) { return used(b) - used(a) || a.name.localeCompare(b.name); }
-    readonly property var pinned: Store.pins.map(id => all.find(e => e.id === id)).filter(e => e)
-    readonly property var others: all.filter(e => !Store.pins.includes(e.id)).sort(order)
+    readonly property var pinned: adding ? [] : Store.pins.map(id => all.find(e => e.id === id)).filter(e => e)
+    readonly property var others: all.filter(e => adding || !Store.pins.includes(e.id)).sort(order)
+    readonly property int dockMark: 0xF704 // in the dock
+    readonly property int dockAdd: 0xEA69
     readonly property var matches: {
         const q = query;
         if (!q) return [];
@@ -42,8 +47,10 @@ Menu {
     }
     onQueryChanged: { selected = 0; list.contentY = 0; }
 
+    function dock(entry) { if (entry) Apps.toggleEntry(entry); }
     function start(entry) {
         if (!entry) return;
+        if (adding) { dock(entry); return; }
         Store.launches = Object.assign({}, Store.launches, { [entry.id]: used(entry) + 1 });
         Store.save();
         entry.execute();
@@ -51,6 +58,7 @@ Menu {
     }
     function pin(entry) {
         if (!entry) return;
+        if (adding) { dock(entry); return; }
         Store.pins = Store.pins.includes(entry.id) ? Store.pins.filter(id => id !== entry.id) : Store.pins.concat([entry.id]);
         Store.save();
         selected = Math.max(0, flat.findIndex(e => e.id === entry.id));
@@ -63,6 +71,7 @@ Menu {
     }
     function along(by) { if (flat.length) selected = (selected + by + flat.length) % flat.length; }
     function reveal(item) {
+        if (list.height < item.height) return; // still unfolding: there is nothing to scroll yet
         const y = item.mapToItem(list.contentItem, 0, 0).y;
         if (y < list.contentY) list.contentY = Math.max(0, y - 20);
         else if (y + item.height > list.contentY + list.height) list.contentY = y + item.height - list.height;
@@ -104,6 +113,16 @@ Menu {
             cursorShape: Qt.PointingHandCursor
             onClicked: event => event.button === Qt.RightButton ? menu.pin(cell.entry) : menu.start(cell.entry)
         }
+        HoverHandler { id: over }
+        IconButton {
+            readonly property bool docked: Apps.pinOf(cell.entry) !== null
+            visible: over.hovered || cell.current || (menu.adding && docked)
+            anchors { right: parent.right; top: parent.top; margins: 2 }
+            width: 22; height: 22
+            code: docked ? menu.dockMark : menu.dockAdd
+            tint: docked ? Theme.primary : Theme.faded
+            onClicked: menu.dock(cell.entry)
+        }
     }
     component Heading: Label { topPadding: 4; leftPadding: 4; font.pixelSize: 11; color: Theme.faded }
 
@@ -125,17 +144,24 @@ Menu {
             Keys.onRightPressed: event => { if (text === "") menu.along(1); else event.accepted = false; }
             Keys.onPressed: event => {
                 if (event.key === Qt.Key_P && (event.modifiers & Qt.ControlModifier)) { menu.pin(menu.flat[menu.selected]); event.accepted = true; }
+                if (event.key === Qt.Key_D && (event.modifiers & Qt.ControlModifier)) { menu.dock(menu.flat[menu.selected]); event.accepted = true; }
             }
             Keys.onReturnPressed: menu.start(menu.flat[menu.selected])
             Keys.onEnterPressed: menu.start(menu.flat[menu.selected])
             Keys.onEscapePressed: menu.bar.close()
-            Label { visible: field.text === ""; text: "Search apps"; color: Theme.faded; font.pixelSize: 13 }
+            Label { visible: field.text === ""; text: menu.adding ? "Search apps to add" : "Search apps"; color: Theme.faded; font.pixelSize: 13 }
         }
+    }
+    Label {
+        id: help
+        width: parent.width; leftPadding: 4
+        text: menu.adding ? "Click an app to add it to the dock, or to take it out" : "Right click pins here · the corner button pins to the dock"
+        font.pixelSize: 10; color: Theme.faded
     }
     Flickable {
         id: list
         width: parent.width
-        height: Math.max(0, menu.view.height - 40)
+        height: Math.max(0, menu.view.height - 46 - help.height)
         contentHeight: shown.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -178,7 +204,14 @@ Menu {
                         title: modelData.name
                         selected: current
                         onClicked: menu.start(modelData)
-                        IconButton { visible: match.current || Store.pins.includes(match.modelData.id); code: Store.pins.includes(match.modelData.id) ? 0xF68D : 0xEC9C; onClicked: menu.pin(match.modelData) }
+                        IconButton { visible: !menu.adding && (match.current || Store.pins.includes(match.modelData.id)); code: Store.pins.includes(match.modelData.id) ? 0xF68D : 0xEC9C; onClicked: menu.pin(match.modelData) }
+                        IconButton {
+                            readonly property bool docked: Apps.pinOf(match.modelData) !== null
+                            visible: match.current || docked
+                            code: docked ? menu.dockMark : menu.dockAdd
+                            tint: docked ? Theme.primary : Theme.ink
+                            onClicked: menu.dock(match.modelData)
+                        }
                     }
                 }
                 Label { visible: menu.matches.length === 0; text: "No application matches"; font.pixelSize: 12; color: Theme.faded }

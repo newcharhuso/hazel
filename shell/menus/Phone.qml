@@ -10,7 +10,7 @@ Menu {
     menuWidth: 380
     tools: [ IconButton { code: 0xEB20; onClicked: link.open(["kdeconnect-app"]) } ]
 
-    property string answering: "" // the notification being replied to
+    property string answering: "" // the notification that is open: shown in full, and answered
     readonly property var phone: link.phone
     function has(plugin) { return link.has(plugin); }
 
@@ -65,13 +65,30 @@ Menu {
                 height: 48
                 title: note.modelData.title || note.modelData.app
                 detail: (note.modelData.title ? note.modelData.app + " · " : "") + note.modelData.text.replace(/\s+/g, " ")
-                onClicked: if (note.modelData.reply) { menu.answering = menu.answering === note.modelData.id ? "" : note.modelData.id; if (menu.answering) reply.grab(); }
+                selected: menu.answering === note.modelData.id
+                onClicked: { menu.answering = menu.answering === note.modelData.id ? "" : note.modelData.id; if (menu.answering && note.modelData.reply) reply.grab(); }
                 IconButton { visible: note.modelData.reply !== ""; code: 0xEB77; onClicked: { menu.answering = note.modelData.id; reply.grab(); } }
                 IconButton { visible: note.modelData.dismissable; code: 0xEB55; onClicked: link.tool(["dismiss", menu.phone.id, note.modelData.id], "Cleared on the phone") }
             }
+            Rectangle {
+                visible: menu.answering === note.modelData.id
+                width: parent.width
+                height: whole.implicitHeight + 16
+                radius: 10
+                color: Theme.alpha(Theme.ink, 0.04)
+                Label {
+                    id: whole
+                    x: 11; y: 8
+                    width: parent.width - 22
+                    text: note.modelData.text
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 20
+                    font.pixelSize: 11
+                }
+            }
             Field {
                 id: reply
-                visible: menu.answering === note.modelData.id
+                visible: menu.answering === note.modelData.id && note.modelData.reply !== ""
                 hint: "Reply, then Enter"
                 onEntered: text => { menu.answering = ""; link.tool(["reply", menu.phone.id, note.modelData.reply, text], "Reply sent"); }
                 onAbandoned: menu.answering = ""

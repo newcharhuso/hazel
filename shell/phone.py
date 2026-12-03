@@ -7,7 +7,9 @@
     phone.py dismiss ID NOTIFICATION  clear a notification on the phone
     phone.py reply ID REPLY TEXT      answer a message from its notification
 """
+import html
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -36,6 +38,20 @@ def properties(where, interface):
         return {key: value["data"] for key, value in call(where, "org.freedesktop.DBus.Properties", "GetAll", "s", interface)[0].items()}
     except (OSError, ValueError, KeyError, IndexError):
         return {}
+
+
+# The markup KDE Connect puts around a conversation: senders in bold, messages parted by line breaks.
+TAG = re.compile(r"</?(?:b|i|u|s|em|strong|br|p|a|img|span|font|tt)(?:\s[^<>]*)?/?>", re.I)
+
+
+def plain(text):
+    """A notification's text without markup. Text that carries none is left exactly as written."""
+    if not TAG.search(text):
+        return text
+    text = re.sub(r"<(?:br|/p)\s*/?>", "\n", text, flags=re.I)
+    text = re.sub(r"<(b|strong)>(.*?)</\1>:?[ \t]*", r"\2: ", text, flags=re.I)
+    text = html.unescape(TAG.sub("", text))
+    return "\n".join(line.strip() for line in text.split("\n") if line.strip())
 
 
 def devices():
@@ -68,8 +84,8 @@ def notifications(device):
     for number in numbers[-12:][::-1]:
         p = properties(path(device, "notifications", number), DEVICE + ".notifications.notification")
         if p:
-            found.append({"id": number, "app": p.get("appName", ""), "title": p.get("title", ""),
-                          "text": p.get("text") or p.get("ticker", ""), "dismissable": p.get("dismissable", False),
+            found.append({"id": number, "app": p.get("appName", ""), "title": plain(p.get("title", "")),
+                          "text": plain(p.get("text") or p.get("ticker", "")), "dismissable": p.get("dismissable", False),
                           "reply": p.get("replyId", "")})
     return found
 

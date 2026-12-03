@@ -14,6 +14,8 @@ Rectangle {
     radius: 10
     color: Theme.soft
 
+    // The whole line takes the click, not only the text in it.
+    MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: field.grab() }
     TextInput {
         id: input
         x: 11; width: parent.width - 22

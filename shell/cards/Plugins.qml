@@ -1,0 +1,61 @@
+import QtQuick
+import Quickshell.Services.UPower
+import qs.core
+import qs.widgets
+
+Card {
+    id: card
+    readonly property var battery: UPower.displayDevice
+    padding: bar.compact ? 4 : 8
+    Grid {
+        anchors.horizontalCenter: parent.horizontalCenter
+        columns: card.bar.compact ? 1 : 3
+        spacing: card.bar.compact ? 2 : 8
+        Tile {
+            id: downloads
+            bar: card.bar
+            readonly property bool idle: Downloads.pending.length + Downloads.active.length + Downloads.failed.length + Downloads.unseen.length === 0
+            visible: Downloads.installed && !(Downloads.ui.hide_when_idle === true && idle && !chosen)
+            code: 0xEA96
+            caption: Downloads.ui.show_speed !== false && (Downloads.snap?.totalSpeed ?? 0) > 0 && Downloads.engine
+                ? Downloads.bytes(Downloads.snap.totalSpeed).replace(/ (.)B$/, "$1") : ""
+            height: card.bar.compact ? 36 : 40
+            chosen: card.bar.menuSpot === downloads
+            tip: ["Downloads"].concat(Downloads.pending.length ? [Downloads.pending.length + " waiting for approval"] : [],
+                Downloads.unseen.map(u => "Finished: " + u.name).slice(0, 3))
+            Component.onCompleted: card.bar.register("downloads", downloads)
+            onClicked: card.bar.open("downloads", downloads, null)
+            Badge { anchors { right: parent.right; top: parent.top } count: Downloads.pending.length; height: 13 }
+            Rectangle {
+                anchors { right: parent.right; top: parent.top }
+                visible: Downloads.pending.length === 0 && Downloads.unseen.length > 0
+                width: 13; height: 13; radius: 7; color: Theme.primary
+                Glyph { anchors.centerIn: parent; code: 0xEA5E; size: 10; color: Theme.primaryInk }
+            }
+        }
+        Tile {
+            id: phone
+            bar: card.bar
+            visible: System.phone
+            code: 0xEA8A
+            height: card.bar.compact ? 36 : 40
+            chosen: card.bar.menuSpot === phone
+            tip: ["Phone"]
+            Component.onCompleted: card.bar.register("phone", phone)
+            onClicked: card.bar.open("phone", phone, null)
+        }
+        Tile {
+            id: power
+            bar: card.bar
+            readonly property bool present: card.battery?.isLaptopBattery ?? false
+            readonly property bool charging: !UPower.onBattery
+            code: !present ? 0xEA38 : charging ? 0xEA33 : 0xEA31
+            caption: present ? Math.round(card.battery.percentage * 100) + "%" : ""
+            height: 40
+            chosen: card.bar.menuSpot === power
+            tip: ["Battery and power"]
+            Component.onCompleted: card.bar.register("battery", power)
+            onClicked: card.bar.open("battery", power, null)
+        }
+    }
+}

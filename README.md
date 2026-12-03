@@ -72,6 +72,7 @@ cmake --install lock/build
 # link everything where it is expected
 ln -s "$PWD/sidebar" ~/.local/share/noctalia/plugins/hazel-sidebar
 ln -s "$PWD/lock" ~/.local/share/hazel-lock
+ln -s "$PWD" ~/.local/share/hazel   # the clipboard service runs its script from here
 ln -s "$PWD/palette/Hazel.json" ~/.config/noctalia/palettes/Hazel.json
 
 # lock screen and clipboard services
@@ -108,7 +109,7 @@ The services start with `hyprland-session.target`; make sure your session starts
 |---|---|
 | `SUPER`, `SUPER+R` | app launcher |
 | `SUPER+V` | clipboard |
-| `SUPER+Escape` | session menu |
+| `SUPER+Escape` | session menu (`1`–`5` pick an entry; press twice to log out, reboot or shut down) |
 | `Enter` / `Tab` / `Escape` in the approval prompt | download / complete folder / later |
 
 ## Make it yours
@@ -126,6 +127,54 @@ Settings go in `~/.config/hazel/config.json`; everything is optional
 - Workspaces shown per monitor follow your Hyprland workspace rules.
 - The battery is found automatically. Downloads, phone and CPU boost appear only where the
   Download Manager, KDE Connect or a `ppd-noboost` service is installed.
+
+## Quickshell shell (replacing Noctalia)
+
+`shell/` is Hazel as a shell of its own on Quickshell, without Noctalia:
+
+- the sidebar and its menus: downloads, calendar, session, sound, network, Bluetooth, battery, media, apps,
+  clipboard, wallpaper, phone, notifications and tray menus;
+- the wallpaper, the notification service with popups and Do Not Disturb, idle locking, screen-off and suspend,
+  staying awake, volume and backlight popups, and weather from [Open-Meteo](https://open-meteo.com) for the
+  place named in the config.
+
+It needs Quickshell 0.3 or newer, Hyprland with the Lua config, PipeWire and NetworkManager; `cliphist` is not
+used (clipboard history comes from `hazel-clipboard.service`).
+
+```sh
+shell/hazel                    # the whole shell
+shell/hazel preview eDP-1      # sidebar only, beside another shell, on one monitor (use your monitor's name)
+shell/hazel menu network       # open or close a menu
+```
+
+To start it with Hyprland and move the key bindings over, see `hypr/hazel-shell.lua` (it also binds
+`SUPER+D` network, `SUPER+W` wallpaper and `SUPER+0` CPU boost, the last only where `ppd-noboost.service`
+exists). Icons are [Tabler](https://tabler.io/icons), MIT, shipped in `shell/fonts/`. Settings are in
+`config.example.json`.
+
+Downloads come from the Download Manager's standalone engine, `downloadsd`:
+the shell reads its snapshot, sends it `downloads-ctl` commands, edits `~/.config/downloads/config`, and draws
+the lists, the approval prompt (with its chime) and the settings itself. Without the engine the menu says so.
+
+The shell is also the session's polkit agent: when a program needs permission, the password prompt opens
+from the middle of the sidebar and stays until you answer or cancel it. Set `"polkit": false` in the
+config to use another agent instead.
+
+The load card shows memory, the processor and the graphics card. An NVIDIA card beside another one gets
+its own row only while something uses it; Hazel does not ask a sleeping card, so it is not woken.
+
+On monitors at about 100% scale the shell draws at twice the size and shrinks the result, which smooths
+small text and icons; `"supersample": false` turns that off.
+
+CPU boost needs a small root service, in `system/ppd-noboost/` (`pkexec sh system/ppd-noboost/install.sh`).
+It keeps boost off per core while power profiles stay switchable, which on `amd_pstate` requires the
+system-wide boost switch to stay on; the service puts it back if something turns it off.
+
+Where the `mullvad` command exists, the network menu also shows the VPN: connect, disconnect, reconnect,
+choose a country or city, connect at startup and block traffic without it. A shield on the network button
+shows its state, so the Mullvad window isn't needed.
+
+Not replaced: night light, and theme colours for other programs.
 
 ## Layout
 

@@ -15,9 +15,13 @@ def paste(*args):
 def load():
     try:
         with open(INDEX, encoding="utf-8") as f:
-            return json.load(f)
+            entries = json.load(f)
     except (OSError, ValueError):
         return []
+    # Files are found by name in today's folder, so a moved history keeps working; entries without one go.
+    for e in entries:
+        e["file"] = os.path.join(ITEMS, os.path.basename(e["file"]))
+    return [e for e in entries if os.path.exists(e["file"])]
 
 
 def save(entries):

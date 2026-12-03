@@ -30,19 +30,32 @@ Item {
     signal shutdownClicked
     signal restartClicked
 
-    // Noctalia's own weather cache, so the lock screen makes no network requests.
+    // The weather the shell last fetched (or Noctalia's, without the Hazel shell), so the lock screen makes no
+    // network requests.
+    property var ownWeather: null
+    property var otherWeather: null
+    readonly property var latest: ownWeather ?? otherWeather
+    onLatestChanged: weather = latest
+
+    function snapshot(text) {
+        try {
+            const data = JSON.parse(text).snapshot;
+            return data && data.valid ? data : null;
+        } catch (e) { return null; }
+    }
     FileView {
-        id: cache
+        path: Quickshell.env("HOME") + "/.cache/hazel/weather.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.ownWeather = root.snapshot(text())
+    }
+    FileView {
         path: Quickshell.env("HOME") + "/.cache/noctalia/weather.json"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: {
-            try {
-                const data = JSON.parse(text()).snapshot;
-                root.weather = data && data.valid ? data : null;
-            } catch (e) { root.weather = null; }
-        }
+        onLoaded: root.otherWeather = root.snapshot(text())
     }
 
     function icon(code) { return String.fromCodePoint(code); }

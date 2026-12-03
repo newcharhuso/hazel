@@ -1,0 +1,56 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Services.SystemTray
+
+// The dock: pinned and running programs. A program with a tray item shows only here and carries the item.
+Singleton {
+    id: root
+
+    function plain(s) { return String(s ?? "").replace(/_status_icon.*$/, "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
+    function same(a, b) { return a.length >= 4 && b.length >= 4 && (a.includes(b) || b.includes(a)); }
+    function icon(name) {
+        const entry = DesktopEntries.heuristicLookup(name);
+        return Quickshell.iconPath(entry?.icon ?? name, true);
+    }
+
+    readonly property var model: {
+        const apps = [], byClass = {};
+        for (const p of Config.pinned) {
+            const app = { id: p.id, cls: p.class, windows: [], tray: null, active: false };
+            apps.push(app);
+            byClass[p.class.toLowerCase()] = app;
+        }
+        for (const c of Compositor.clients) {
+            if (!c.mapped || !c.class) continue;
+            const key = c.class.toLowerCase();
+            let app = byClass[key];
+            if (!app) {
+                app = { id: c.class, cls: c.class, windows: [], tray: null, active: false };
+                byClass[key] = app;
+                apps.push(app);
+            }
+            app.windows.push(c.address);
+            if (c.address === Compositor.active) app.active = true;
+        }
+        const rest = [];
+        for (const item of SystemTray.items.values) {
+            const found = apps.find(a => !a.tray && [plain(a.id), plain(a.cls)].some(mine =>
+                [plain(item.id), plain(item.title)].some(theirs => same(mine, theirs))));
+            if (found) found.tray = item;
+            else rest.push(item);
+        }
+        return { apps: apps, tray: rest };
+    }
+
+    function launch(app) {
+        if (app.windows.length === 0) {
+            if (app.tray && !app.tray.onlyMenu) app.tray.activate();
+            else DesktopEntries.heuristicLookup(app.id)?.execute();
+            return;
+        }
+        // Repeated clicks cycle through an app's windows.
+        const next = app.active && app.windows.length > 1 ? app.windows[app.windows.length - 1] : app.windows[0];
+        Compositor.focusWindow(next);
+    }
+}

@@ -1,0 +1,68 @@
+#!/bin/sh
+# Starts and drives the Quickshell sidebar.
+#   shell/hazel                     the sidebar on every monitor
+#   shell/hazel preview <monitor>   beside another sidebar, on one monitor
+#   shell/hazel menu <kind>         open or close a menu in the running sidebar
+#   shell/hazel dnd | caffeine      toggle Do Not Disturb or staying awake
+#   shell/hazel boost [on|off]      switch CPU boost and remember it (needs ppd-noboost.service)
+here=$(dirname "$(readlink -f "$0")")
+qml="$here/shell.qml"
+
+# CPU boost is off while ppd-noboost.service runs. The service starts at boot, so the choice is kept here
+# and applied again when the sidebar starts.
+unit=ppd-noboost.service
+choice="${XDG_STATE_HOME:-$HOME/.local/state}/hazel/boost"
+boost() {
+    systemctl cat "$unit" >/dev/null 2>&1 || return 1
+    if [ "$1" = on ]; then verb=stop; else verb=start; fi
+    systemctl --no-ask-password "$verb" "$unit" || return 1
+    mkdir -p "$(dirname "$choice")" && echo "$1" >"$choice" || return 1
+    # Report what happened, not what was asked: power saver, or a blocked switch, can leave boost off.
+    [ "$1" = off ] && return 0
+    sleep 0.5
+    cpu=/sys/devices/system/cpu/cpufreq
+    [ "$(cat $cpu/boost)" = 1 ] && [ "$(cat $cpu/policy0/boost)" = 1 ]
+}
+
+case $1 in
+    boost)
+        want=$2
+        if [ -z "$want" ]; then
+            if systemctl is-active --quiet "$unit"; then want=on; else want=off; fi
+        fi
+        if boost "$want"; then
+            [ -n "$2" ] || notify-send -a Hazel "CPU boost $want"
+        else
+            notify-send -a Hazel "CPU boost could not be switched"
+            exit 1
+        fi
+        exit ;;
+    menu) exec quickshell ipc -p "$qml" call hazel menu "$2" ;;
+    dnd | caffeine) exec quickshell ipc -p "$qml" call hazel "$1" ;;
+esac
+
+# A terminal that outlived a Hyprland restart (tmux, for one) still names the old session.
+if ! hyprctl version >/dev/null 2>&1; then
+    signature=$(hyprctl instances -j | python3 -I -c '
+import json, os, sys
+live = json.load(sys.stdin)
+mine = [i for i in live if i["wl_socket"] == os.environ.get("WAYLAND_DISPLAY")]
+print(max(mine or live, key=lambda i: i["time"])["instance"] if live else "")')
+    if [ -z "$signature" ]; then
+        echo "hazel: no running Hyprland found" >&2
+        exit 1
+    fi
+    export HYPRLAND_INSTANCE_SIGNATURE="$signature"
+fi
+
+if [ "$1" = preview ]; then
+    if [ -z "$2" ]; then
+        echo "usage: $0 preview <monitor>" >&2
+        exit 2
+    fi
+    export HAZEL_PREVIEW="$2"
+elif [ -r "$choice" ]; then
+    # in a subshell of its own, so that no finished child is left under the shell exec'd below
+    (boost "$(cat "$choice")" &)
+fi
+exec quickshell -p "$qml"

@@ -1,0 +1,32 @@
+#!/bin/sh
+# Keep CPU boost disabled on every core while power profiles stay switchable.
+#
+# The system-wide switch has to stay ON: with it off, amd_pstate refuses the per-core writes that every
+# power-profiles-daemon profile change makes. So boost is switched off per core, again after each change,
+# and the system-wide switch is put back whenever something turns it off.
+# "ppd-noboost restore" hands boost back to the profile (off only in power-saver).
+cpu=${CPUFREQ:-/sys/devices/system/cpu/cpufreq}
+
+open_switch() { # true if it had to be turned back on
+    [ "$(cat "$cpu/boost")" = 1 ] && return 1
+    echo 1 >"$cpu/boost"
+}
+set_boost() { for f in "$cpu"/policy*/boost; do echo "$1" >"$f"; done; }
+
+if [ "$1" = restore ]; then
+    open_switch
+    [ "$(powerprofilesctl get 2>/dev/null)" = power-saver ] && set_boost 0 || set_boost 1
+    exit 0
+fi
+
+open_switch
+set_boost 0
+# While the system-wide switch is off no profile change gets through, so there is no signal to wait for.
+while sleep "${INTERVAL:-5}"; do
+    if open_switch; then set_boost 0; fi
+done &
+gdbus monitor --system --dest org.freedesktop.UPower.PowerProfiles \
+    --object-path /org/freedesktop/UPower/PowerProfiles |
+    while read -r line; do
+        case "$line" in *ActiveProfile*) set_boost 0 ;; esac
+    done

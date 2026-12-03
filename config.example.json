@@ -4,5 +4,13 @@
     { "id": "firefox", "class": "firefox" }
   ],
   "scale": { "HDMI-A-1": 1.0 },
-  "clock": "auto"
+  "clock": "auto",
+
+  "wallpaper": "~/Pictures/Wallpapers/example.jpg",
+  "wallpaperDir": "~/Pictures/Wallpapers",
+  "weather": { "name": "London" },
+  "polkit": true,
+  "supersample": true,
+  "idle": { "lock": 300, "screenOff": 330, "suspend": 0 },
+  "lockCommand": "~/.local/share/hazel-lock/lock"
 }

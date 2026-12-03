@@ -1,0 +1,13 @@
+[Unit]
+Description=Keep CPU boost disabled across power profiles
+After=power-profiles-daemon.service
+Requires=power-profiles-daemon.service
+
+[Service]
+ExecStart=/usr/local/bin/ppd-noboost
+ExecStopPost=/usr/local/bin/ppd-noboost restore
+Restart=always
+
+[Install]
+# Not multi-user.target: power-profiles-daemon starts after it, which makes an ordering cycle.
+WantedBy=graphical.target

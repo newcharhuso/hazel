@@ -1,0 +1,34 @@
+import QtQuick
+import qs.core
+
+// A bar from 0 to 1; draggable when `adjustable`.
+Item {
+    id: root
+
+    property real value: 0
+    property bool adjustable: false
+    property color fill: Theme.primary
+    signal moved(real value)
+    height: adjustable ? 20 : 6
+
+    Rectangle {
+        anchors.verticalCenter: parent.verticalCenter
+        width: parent.width; height: 6; radius: 3
+        color: Theme.soft
+        Rectangle { width: Math.max(Math.min(root.value, 1) * parent.width, 6); height: 6; radius: 3; color: root.fill }
+    }
+    Rectangle {
+        visible: root.adjustable
+        x: Math.min(root.value, 1) * (root.width - width)
+        anchors.verticalCenter: parent.verticalCenter
+        width: 14; height: 14; radius: 7
+        color: root.fill
+    }
+    MouseArea {
+        anchors.fill: parent
+        enabled: root.adjustable
+        function at(x) { root.moved(Math.max(0, Math.min(1, x / width))); }
+        onPressed: event => at(event.x)
+        onPositionChanged: event => at(event.x)
+    }
+}

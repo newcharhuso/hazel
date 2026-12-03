@@ -1,61 +1,35 @@
 # Hazel
 
-A card sidebar and lock screen for **Hyprland** with the **Noctalia** shell. The sidebar replaces
-the top bar and dock; every button stretches out of the bar into its own menu.
+A card sidebar, shell and lock screen for **Hyprland**, on [Quickshell](https://quickshell.org).
+The sidebar replaces the top bar and dock; every button stretches out of the bar into its own menu.
 
 Ported from [pond-interface](https://github.com/bflycomputer/pond-interface) (Butterfly
-Interaction Inc.) and rebuilt as a Noctalia plugin.
-
-![Full view](screenshots/desktop-full.png)
+Interaction Inc.). The earlier version, a plugin for the Noctalia shell, is on the `noctalia` branch.
 
 ## Features
 
-**Sidebar**
-- **Two views** with an animated change between them: full on an empty workspace, compact as soon
-  as a window is tiled. Special workspaces don't change the view.
-- **App dock** (pinned and running, with a dot under running ones), **per-monitor workspace
-  indicator**, clock, media, tray. A program with a tray item appears once, in the dock: right
-  click opens its tray menu.
-- **Do Not Disturb** and **caffeine** (no idle locking) toggles.
-- **Privacy indicator** in the tray while something uses the microphone, a camera or screen
-  capture; point at it to see which program.
-- **Weather and system monitor** in the free space of the full view.
-- **Unread badge** for notifications.
-- Sits under floating and fullscreen windows.
-- Scroll (wheel or touchpad) on sound, media and power tiles.
-
-**Menus** (as tall as what they list)
-- App launcher with search and arrow keys, session menu.
-- Clipboard history with images; Enter copies and pastes.
-- Wi-Fi, Bluetooth, sound, battery and power profiles, calendar, notifications, media, phone.
-- Downloads and the download approval prompt, using the
-  [Noctalia Download Manager](https://github.com/newcharhuso/noctalia-download-manager).
-- Tray: left click runs the app's action, right click opens its menu.
-
-**Lock screen** (Quickshell) with clock, weather and media controls, locking before sleep, with
-Noctalia's lock as a fallback. The title and artist of what is playing show while locked.
-
-## Screenshots
-
-| Full | Compact | Downloads | Launcher |
-|---|---|---|---|
-| ![](screenshots/sidebar-full.png) | ![](screenshots/sidebar-compact.png) | ![](screenshots/menu-downloads.png) | ![](screenshots/menu-launcher.png) |
-
-| Battery | Session | Downloads (compact) |
-|---|---|---|
-| ![](screenshots/menu-battery.png) | ![](screenshots/menu-session.png) | ![](screenshots/menu-compact-downloads.png) |
+- A sidebar with **two views** and an animated change between them: full on an empty workspace, compact
+  as soon as a window is tiled. Dock, workspaces, clock, media, tray, weather and system load.
+- A **control center** (`SUPER+D`): switches, volume, every screen's brightness and night light, the
+  calendar, the phone and what is playing.
+- Menus for apps, session, clipboard, Wi-Fi, VPN, Bluetooth, sound, battery, displays, calendar,
+  notifications, media, phone, downloads, wallpaper and tray items.
+- The wallpaper, notifications with popups and Do Not Disturb, volume and brightness popups, idle
+  locking, screen-off and suspend, staying awake, and the polkit password prompt.
+- A **privacy indicator** while something uses the microphone, a camera or screen capture.
+- A **lock screen** with clock, weather and media controls.
 
 ## Requirements
 
-Developed on CachyOS with Hyprland 0.57 (Lua config) and Noctalia 5.6.0.
+Developed on CachyOS with Hyprland 0.57 (Lua config) and Quickshell 0.3.2.
 
 | For | Needed |
 |---|---|
-| Sidebar | `noctalia`, `hyprland`, `python` (3.11+), `python-dbus`, a JetBrainsMono Nerd Font |
-| Menus | `networkmanager`, `bluez-utils`, `libpulse` (`pactl`), `playerctl`, `power-profiles-daemon`, `upower`, `wl-clipboard`, `gtk3` (`gtk-launch`) |
-| Privacy indicator | `pipewire` (`pw-dump`), `libpulse` (`pactl`) |
-| Optional | Download Manager plugin (Downloads menu, approval prompt, network speeds), `kdeconnect` (phone), a `ppd-noboost` service (CPU boost switch) |
-| Lock screen | `quickshell`, `qt6-base`, `qt6-declarative`, `networkmanager-qt`, `wayland`; to build: `cmake`, `ninja` |
+| Shell | `quickshell` 0.3 or newer, `hyprland`, `python` 3.11+, PipeWire with `libpulse` (`pactl`), `networkmanager`, `bluez`, `upower`, `power-profiles-daemon`, `wl-clipboard`, `libnotify`, a JetBrainsMono Nerd Font |
+| Lock screen | `qt6-base`, `qt6-declarative`, `networkmanager-qt`, `wayland`; to build: `cmake`, `ninja` |
+| Optional | `brightnessctl` and `ddcutil` (brightness), `kdeconnect` (phone), `kdialog` or `zenity` (file pickers), `sshfs` (phone storage), `mullvad` (VPN), the Download Manager's `downloadsd` (downloads) |
+
+Menus and switches for optional parts appear only where those are installed.
 
 ## Install
 
@@ -70,87 +44,50 @@ cmake --build lock/build
 cmake --install lock/build
 
 # link everything where it is expected
-ln -s "$PWD/sidebar" ~/.local/share/noctalia/plugins/hazel-sidebar
 ln -s "$PWD/lock" ~/.local/share/hazel-lock
 ln -s "$PWD" ~/.local/share/hazel   # the clipboard service runs its script from here
-ln -s "$PWD/palette/Hazel.json" ~/.config/noctalia/palettes/Hazel.json
 
 # lock screen and clipboard services
 systemctl --user enable --now "$PWD"/systemd/*.service
-
-noctalia msg plugins enable local/hazel-sidebar
-noctalia msg config-set theme.custom_palette '"Hazel"'
 ```
 
-Add the key bindings to `hyprland.lua`:
+Add the key bindings and autostart to `hyprland.lua`:
 
 ```lua
-dofile(os.getenv("HOME") .. "/gitd/hazel/hypr/hazel.lua")
+dofile(os.getenv("HOME") .. "/gitd/hazel/hypr/hazel-shell.lua")
 ```
 
 The services start with `hyprland-session.target`; make sure your session starts that target.
+Remove any other bar, notification service, wallpaper or night light program first.
 
-### Noctalia settings
-
-| Setting | Why |
-|---|---|
-| Disable the bar and dock | the sidebar replaces them |
-| `shell.clipboard_enabled = false` | Hazel keeps its own clipboard history |
-| `shell.screenshot.copy_to_clipboard = false`, `shell.screenshot.pipe_command = "wl-copy --type image/png"` | screenshots still reach the clipboard |
-| `lockscreen.lock_before_suspend = false` | `hazel-lock.service` locks before sleep |
-| Session actions: lock → `~/.local/share/hazel-lock/lock`, lock and suspend → `… lock --suspend` (use full paths) | lock with Hazel |
-| Idle behaviors `lock` and `lock-and-suspend`: `action = "command"`, `command` = `…/hazel-lock/lock` (and `… lock --suspend`), full paths | idle locks with Hazel instead of Noctalia |
-| `desktop_widgets.enabled = false` | weather and system stats are in the sidebar |
-| `plugin_settings."local/downloads".external_prompt = true` | approval prompt opens in the sidebar |
+```sh
+shell/hazel                    # the whole shell
+shell/hazel preview <monitor>  # sidebar only, beside another shell
+shell/hazel menu network       # open or close a menu
+shell/hazel dnd                # also: caffeine, night, boost
+```
 
 ## Keys
 
 | Keys | Opens |
 |---|---|
 | `SUPER`, `SUPER+R` | app launcher |
+| `SUPER+D` | control center |
 | `SUPER+V` | clipboard |
-| `SUPER+Escape` | session menu (`1`–`5` pick an entry; press twice to log out, reboot or shut down) |
-| `Enter` / `Tab` / `Escape` in the approval prompt | download / complete folder / later |
+| `SUPER+W` | wallpaper |
+| `SUPER+Escape` | session menu |
+| `SUPER+0` | CPU boost, only where `ppd-noboost.service` exists |
 
 ## Make it yours
 
 Settings go in `~/.config/hazel/config.json`; everything is optional
-(see [`config.example.json`](config.example.json)). Reload the plugin after changing it.
-
-| Key | Meaning | Default |
-|---|---|---|
-| `pinned` | dock apps, each with its desktop `id` and window `class` | none: running apps only |
-| `scale` | size factor per monitor name | from the monitor's height |
-| `clock` | `"24"`, `"12"` or `"auto"` | the system locale |
+(see [`config.example.json`](config.example.json)).
 
 - Day and month names follow the system's date locale (`LC_TIME`); the interface text is English.
 - Workspaces shown per monitor follow your Hyprland workspace rules.
-- The battery is found automatically. Downloads, phone and CPU boost appear only where the
-  Download Manager, KDE Connect or a `ppd-noboost` service is installed.
+- Icons are [Tabler](https://tabler.io/icons), MIT, shipped in `shell/fonts/`.
 
-## Quickshell shell (replacing Noctalia)
-
-`shell/` is Hazel as a shell of its own on Quickshell, without Noctalia:
-
-- the sidebar and its menus: control center, displays, downloads, calendar, session, sound, network, Bluetooth, battery, media, apps,
-  clipboard, wallpaper, phone, notifications and tray menus;
-- the wallpaper, the notification service with popups and Do Not Disturb, idle locking, screen-off and suspend,
-  staying awake, volume and backlight popups, and weather from [Open-Meteo](https://open-meteo.com) for the
-  place named in the config.
-
-It needs Quickshell 0.3 or newer, Hyprland with the Lua config, PipeWire and NetworkManager; `cliphist` is not
-used (clipboard history comes from `hazel-clipboard.service`).
-
-```sh
-shell/hazel                    # the whole shell
-shell/hazel preview eDP-1      # sidebar only, beside another shell, on one monitor (use your monitor's name)
-shell/hazel menu network       # open or close a menu
-```
-
-To start it with Hyprland and move the key bindings over, see `hypr/hazel-shell.lua` (it also binds
-`SUPER+D` control center (pulled from the middle of the sidebar), `SUPER+W` wallpaper and `SUPER+0` CPU boost, the last only where `ppd-noboost.service`
-exists). Icons are [Tabler](https://tabler.io/icons), MIT, shipped in `shell/fonts/`. Settings are in
-`config.example.json`.
+## Details
 
 Downloads come from the Download Manager's standalone engine, `downloadsd`:
 the shell reads its snapshot, sends it `downloads-ctl` commands, edits `~/.config/downloads/config`, and draws
@@ -166,7 +103,7 @@ its own row only while something uses it; Hazel does not ask a sleeping card, so
 The battery menu can switch to balanced when the charger is pulled and return to your previous profile
 when it is plugged in again (off unless you turn it on). Power saver is left as it is.
 
-The shell waits for events instead of asking over and over: `sidebar/privacy.py` listens to the sound
+The shell waits for events instead of asking over and over: `shell/privacy.py` listens to the sound
 server, Hyprland's screen-capture notices and the camera devices, and brightness changes come from
 `udevadm`.
 
@@ -202,33 +139,29 @@ Where the `mullvad` command exists, the network menu also shows the VPN: connect
 choose a country or city, connect at startup and block traffic without it. A shield on the network button
 shows its state, so the Mullvad window isn't needed.
 
-The control center holds the switches (Wi-Fi, Bluetooth, VPN, quiet, staying awake, night light,
-microphone, power), volume, every screen's brightness and night light, and what is playing.
-
 Brightness uses the backlight of a built-in panel (`brightnessctl`) and DDC/CI on external monitors
 (`ddcutil`, optional, with the `i2c-dev` module loaded and access to `/dev/i2c-*`); a screen with neither is
 dimmed in software. Night light is set per screen or for all together, by `shell/gamma.py`, which needs
 only Python and a compositor with `wlr-gamma-control`; no other night light program should run beside it.
 In the sidebar, click the moon to switch it on this screen and scroll to warm it; scroll on the sun for
-brightness. `shell/hazel night` toggles it everywhere.
-
-Not replaced: a night light schedule, and theme colours for other programs.
+brightness. `shell/hazel night` toggles it everywhere. There is no night light schedule.
 
 ## Layout
 
 | Folder | Contents |
 |---|---|
-| `sidebar/` | the Noctalia plugin `local/hazel-sidebar` |
-| `lock/` | Quickshell lock screen and its QML plugin sources |
+| `shell/` | the Quickshell shell |
+| `lock/` | the lock screen and its QML plugin sources |
 | `systemd/` | `hazel-lock`, `hazel-clipboard` user services |
+| `system/` | the optional `ppd-noboost` root service |
 | `palette/` | the Hazel colour palette |
-| `hypr/` | key bindings and layer rules |
+| `hypr/` | key bindings and autostart |
 
 ## Privacy
 
 - Clipboard history is stored **unencrypted** in `~/.local/state/hazel-clipboard`, readable only by
   you. Copies that password managers mark as secret are skipped.
-- Recent notifications are kept in `$XDG_RUNTIME_DIR` (in memory, gone at reboot).
+- The title and artist of what is playing show on the lock screen.
 
 ## Credits and license
 

@@ -13,7 +13,7 @@ Singleton {
     property var privacy: ({ mic: [], camera: [], screen: [] })
     property bool phone: false // KDE Connect is installed
     property int watching: 0 // views that show the load right now; the graphics card is sampled only then
-    readonly property string scripts: Quickshell.shellDir + "/../sidebar/"
+    readonly property string scripts: Quickshell.shellDir + "/"
 
     Process { running: true; command: ["sh", "-c", "command -v kdeconnect-cli"]; onExited: code => root.phone = code === 0 }
 

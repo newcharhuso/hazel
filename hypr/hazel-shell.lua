@@ -1,5 +1,4 @@
--- Key bindings and autostart for the Hazel shell, replacing Noctalia (and hazel.lua, which
--- drives the Noctalia plugin). Load from hyprland.lua after removing the Noctalia bindings and autostart:
+-- Key bindings and autostart for the Hazel shell. Load from hyprland.lua:
 --   dofile(os.getenv("HOME") .. "/gitd/hazel/hypr/hazel-shell.lua")
 local mainMod = "SUPER"
 local root = debug.getinfo(1, "S").source:sub(2):match("^(.*)/hypr/")

@@ -1,10 +1,10 @@
 [Unit]
-Description=Clipboard history for the Hazel sidebar
+Description=Clipboard history for the Hazel shell
 PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-ExecStart=/usr/bin/wl-paste --watch /usr/bin/python3 -I %h/.local/share/hazel/sidebar/clip.py store
+ExecStart=/usr/bin/wl-paste --watch /usr/bin/python3 -I %h/.local/share/hazel/shell/clip.py store
 Restart=on-failure
 RestartSec=2
 

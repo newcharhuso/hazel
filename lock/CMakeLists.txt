@@ -18,5 +18,7 @@ target_link_libraries(pond_system PRIVATE KF6::NetworkManagerQt Qt6::DBus Qt6::G
 set_target_properties(pond_systemplugin PROPERTIES INSTALL_RPATH "$ORIGIN")
 
 # Put the built module where the service's QML_IMPORT_PATH looks for it: cmake --install <build dir>
-install(DIRECTORY "${CMAKE_BINARY_DIR}/Pond/System/" DESTINATION "${CMAKE_SOURCE_DIR}/qml/Pond/System")
+# The libraries only through install(TARGETS): copied as files they would keep pointing into the build
+# folder, and the plugin would stop loading once that is gone.
+install(DIRECTORY "${CMAKE_BINARY_DIR}/Pond/System/" DESTINATION "${CMAKE_SOURCE_DIR}/qml/Pond/System" PATTERN "*.so" EXCLUDE)
 install(TARGETS pond_system pond_systemplugin LIBRARY DESTINATION "${CMAKE_SOURCE_DIR}/qml/Pond/System")

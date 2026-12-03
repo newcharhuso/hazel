@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Hazel",
+  "version": "1.0",
+  "description": "The Hazel sidebar's colours for Helium (and other Chromium browsers).",
+  "theme": {
+    "colors": {
+      "frame": [28, 26, 12],
+      "frame_inactive": [28, 26, 12],
+      "frame_incognito": [28, 26, 12],
+      "frame_incognito_inactive": [28, 26, 12],
+      "toolbar": [28, 26, 12],
+      "toolbar_text": [255, 247, 233],
+      "toolbar_button_icon": [255, 247, 233],
+      "tab_text": [255, 247, 233],
+      "tab_background_text": [217, 207, 188],
+      "tab_background_text_inactive": [217, 207, 188],
+      "bookmark_text": [255, 247, 233],
+      "omnibox_background": [44, 39, 27],
+      "omnibox_text": [255, 247, 233],
+      "ntp_background": [28, 26, 12],
+      "ntp_text": [255, 247, 233],
+      "ntp_link": [169, 193, 232]
+    },
+    "properties": { "ntp_logo_alternate": 1 }
+  }
+}

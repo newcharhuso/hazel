@@ -3,6 +3,7 @@ import QtQuick
 import QtCore
 import Quickshell
 import Quickshell.Io
+import Quickshell.Networking
 import Pond.System
 
 ShellRoot {
@@ -28,7 +29,11 @@ ShellRoot {
     }
 
     SessionInfo { id: info }
-    NetworkStatus { id: network }
+    QtObject {
+        id: network
+        readonly property bool wifiConnected: Networking.wifiEnabled && Networking.wifiHardwareEnabled
+            && Networking.devices.values.some(device => device.type === DeviceType.Wifi && device.connected)
+    }
     FileView {
         id: dateTime
         // The system locale decides, unless "clock" in Hazel's config says otherwise.

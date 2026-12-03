@@ -2,3 +2,5 @@
 lock/qml/Pond/System/
 lock/build/
 __pycache__/
+# written by Chromium when the theme is loaded
+palette/helium/Cached Theme.pak

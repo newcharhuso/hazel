@@ -6,6 +6,8 @@ After=graphical-session.target
 [Service]
 Environment=QML_IMPORT_PATH=%h/.local/share/hazel-lock/qml
 Environment=POND_LOCK_NO_START=1
+# Quickshell allocates with jemalloc: hand memory back after unlocking instead of keeping it for next time.
+Environment=MALLOC_CONF=narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:0,background_thread:true
 ExecStart=/usr/bin/quickshell -p %h/.local/share/hazel-lock/lockscreen/daemon.qml
 Restart=on-failure
 RestartSec=1

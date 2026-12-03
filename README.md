@@ -26,7 +26,7 @@ Developed on CachyOS with Hyprland 0.57 (Lua config) and Quickshell 0.3.2.
 | For | Needed |
 |---|---|
 | Shell | `quickshell` 0.3 or newer, `hyprland`, `python` 3.11+, PipeWire with `libpulse` (`pactl`), `networkmanager`, `bluez`, `upower`, `power-profiles-daemon`, `wl-clipboard`, `libnotify`, a JetBrainsMono Nerd Font |
-| Lock screen | `qt6-base`, `qt6-declarative`, `networkmanager-qt`, `wayland`; to build: `cmake`, `ninja` |
+| Lock screen | `qt6-base`, `qt6-declarative`, `wayland`; to build: `cmake`, `ninja` |
 | Optional | `brightnessctl` and `ddcutil` (brightness), `kdeconnect` (phone), `kdialog` or `zenity` (file pickers), `sshfs` (phone storage), `mullvad` (VPN), the Download Manager's `downloadsd` (downloads) |
 
 Menus and switches for optional parts appear only where those are installed.
@@ -66,6 +66,13 @@ shell/hazel preview <monitor>  # sidebar only, beside another shell
 shell/hazel menu network       # open or close a menu
 shell/hazel dnd                # also: caffeine, night, boost
 ```
+
+Terminals can match the bar: add `include ~/.local/share/hazel/palette/kitty.conf` at the end of
+`kitty.conf`, and `source-file ~/.local/share/hazel/palette/tmux.conf` to `tmux.conf` before tpm runs.
+
+For [Luciole](https://github.com/noctalia-dev/luciole), copy `palette/luciole-colors.toml` to
+`~/.config/luciole/colors.toml`. For Helium or another Chromium browser, open its extensions page, turn on
+developer mode and use "Load unpacked" on `palette/helium`.
 
 ## Keys
 

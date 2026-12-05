@@ -16,15 +16,8 @@ ShellRoot {
         implicitWidth: 1280; implicitHeight: 800
         color: "#1a1409"
         Frontend.Screen {
-            id: view
             anchors.fill: parent
             controller: ui
-            displayName: Quickshell.env("USER")
-        }
-        Timer {
-            running: Quickshell.env("POND_SHOT") !== null
-            interval: 2000
-            onTriggered: view.grabToImage(r => { r.saveToFile(Quickshell.env("POND_SHOT")); Qt.quit(); })
         }
     }
 }

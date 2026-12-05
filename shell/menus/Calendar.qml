@@ -13,6 +13,16 @@ Menu {
         return (when.toDateString() === new Date().toDateString() ? "" : Config.date(when, "d MMM") + " ") + Config.time(when);
     }
     function short(path) { return path.startsWith(Config.home + "/") ? "~" + path.slice(Config.home.length) : path; }
+    // fills the days of one calendar with colour
+    component Fill: IconButton {
+        property string calendar: ""
+        readonly property bool on: sheet.filled(calendar)
+        width: 24; height: 22
+        code: on ? 0xF6A5 : 0xF59A
+        tint: on ? Theme.blue : Theme.faded
+        onClicked: sheet.fill(calendar)
+    }
+
     Component.onCompleted: {
         Calendars.list();
         // opened on a day
@@ -65,7 +75,7 @@ Menu {
             Column {
                 id: words
                 anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 52
+                width: parent.width - 76
                 Label { width: parent.width; text: feed.waiting ? "Again to stop following" : feed.modelData.name; font.pixelSize: 11; color: feed.waiting ? Theme.error : Theme.ink }
                 Label {
                     width: parent.width
@@ -77,6 +87,7 @@ Menu {
             }
             Row {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                Fill { calendar: Calendars.kept + "/subscribed/" + feed.modelData.id + ".ics" }
                 IconButton { width: 24; height: 22; code: 0xEB13; tint: Theme.faded; enabled: !Calendars.busy; onClicked: Calendars.refresh() }
                 IconButton {
                     width: 24; height: 22
@@ -95,21 +106,27 @@ Menu {
     // The user's own files: named in the config, so there is nothing to remove here.
     Repeater {
         model: sheet.linked.concat(sheet.missing)
-        Column {
+        Item {
             id: link
             required property string modelData
             readonly property bool gone: sheet.missing.includes(modelData)
             readonly property bool bad: gone || sheet.unread.includes(modelData.slice(modelData.lastIndexOf("/") + 1))
             width: parent.width
-            Label { width: parent.width; text: link.modelData.slice(link.modelData.lastIndexOf("/") + 1); font.pixelSize: 11 }
-            Label {
-                width: parent.width
-                text: (link.gone ? "Not found: " : link.bad ? "Could not read, in " : "Linked from ")
-                    + menu.short(link.gone ? link.modelData : link.modelData.slice(0, link.modelData.lastIndexOf("/")))
-                font.pixelSize: 10
-                color: link.bad ? Theme.error : Theme.faded
-                elide: Text.ElideMiddle
+            height: named.implicitHeight
+            Column {
+                id: named
+                width: parent.width - 28
+                Label { width: parent.width; text: link.modelData.slice(link.modelData.lastIndexOf("/") + 1); font.pixelSize: 11 }
+                Label {
+                    width: parent.width
+                    text: (link.gone ? "Not found: " : link.bad ? "Could not read, in " : "Linked from ")
+                        + menu.short(link.gone ? link.modelData : link.modelData.slice(0, link.modelData.lastIndexOf("/")))
+                    font.pixelSize: 10
+                    color: link.bad ? Theme.error : Theme.faded
+                    elide: Text.ElideMiddle
+                }
             }
+            Fill { anchors { right: parent.right; verticalCenter: parent.verticalCenter } visible: !link.gone; calendar: link.modelData }
         }
     }
 
@@ -123,11 +140,12 @@ Menu {
             height: 22
             Label {
                 anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 28
+                width: parent.width - 52
                 text: file.waiting ? "Again to remove " + file.modelData : file.modelData
                 font.pixelSize: 10
                 color: file.waiting ? Theme.error : Theme.faded
             }
+            Fill { anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter } calendar: Calendars.kept + "/" + file.modelData }
             IconButton {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 width: 22; height: 22

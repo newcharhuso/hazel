@@ -14,16 +14,29 @@ Menu {
 
     // A full menu asked for from here takes the switches' place; the rest of the panel stays.
     property string page: ""
+    property bool whole: false // the settings take the place of the whole control center
     readonly property var pages: ({
         network: "Network.qml", bluetooth: "Bluetooth.qml", notifications: "Notifications.qml", audio: "Audio.qml",
         display: "Display.qml", battery: "Battery.qml", media: "Media.qml", session: "Session.qml", calendar: "Calendar.qml", phone: "Phone.qml"
     })
     function show(kind) {
+        if (kind === "settings") {
+            whole = true;
+            settings.setSource(Qt.resolvedUrl("Settings.qml"), { bar: bar, back: () => menu.leaveSettings() });
+            settings.forceActiveFocus();
+            arriving.restart();
+            return;
+        }
         if (!pages[kind]) return;
         view.contentY = 0;
         page = kind;
         inner.setSource(Qt.resolvedUrl(pages[kind]), { bar: bar, back: () => menu.leave() });
         inner.forceActiveFocus();
+    }
+    function leaveSettings() {
+        whole = false;
+        settings.source = "";
+        forceActiveFocus();
     }
     function leave() {
         page = "";
@@ -33,14 +46,14 @@ Menu {
     property real reveal: page === "" ? 0 : 1
     Behavior on reveal { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
     onRevealChanged: if (reveal === 0 && page === "") inner.source = "" // gone only once out of sight
-    title: "Control center"
-    titleCode: 0xEC38
+    title: whole ? "" : "Control center"
+    titleCode: whole ? 0 : 0xEC38
     menuWidth: 700
     // Two columns side by side, as tall as the left one: about square, taller only if the screens' sliders
     // need it. The switches grow to fill a square, within reason.
     readonly property int column: Math.floor((width - 14) / 2)
     readonly property int body: Math.max(left.implicitHeight, 560)
-    implicitHeight: head + body
+    implicitHeight: 38 + body // the same with or without the heading, so the panel keeps its size
     readonly property real beneath: volumeLabel.height + volume.height + 2 + night.height + 4 * 6 + 6 + shine.height
     readonly property int tile: 62 + Math.max(0, Math.min(22, Math.floor((menuWidth - 28 - head - beneath - 3 * 62 - 2 * 6) / 3)))
 
@@ -57,8 +70,9 @@ Menu {
     PwObjectTracker { objects: [menu.sink, menu.source] }
 
     tools: [
-        IconButton { code: 0xEAE2; onClicked: { menu.bar.close(); Quickshell.execDetached([Config.lock]); } },
-        IconButton { code: 0xEB0D; onClicked: menu.show("session") }
+        IconButton { visible: !menu.whole; code: 0xEB20; onClicked: menu.show("settings") },
+        IconButton { visible: !menu.whole; code: 0xEAE2; onClicked: { menu.bar.close(); Quickshell.execDetached(Config.locking()); } },
+        IconButton { visible: !menu.whole; code: 0xEB0D; onClicked: menu.show("session") }
     ]
 
     // A switch with its state; the arrow opens the full menu for it.
@@ -104,8 +118,13 @@ Menu {
         }
     }
 
+    Item {
+    width: parent.width
+    height: menu.whole ? menu.implicitHeight : panes.implicitHeight
     Row {
     id: panes
+    opacity: menu.whole ? 0 : 1
+    enabled: !menu.whole
     spacing: 14
     Column {
     id: left
@@ -207,6 +226,7 @@ Menu {
             Slide {
                 id: volume
                 code: menu.sink?.audio?.muted ? 0xF1C3 : 0xEB51
+                limit: 1.5
                 value: menu.sink?.audio?.volume ?? 0
                 onTapped: if (menu.sink?.audio) menu.sink.audio.muted = !menu.sink.audio.muted
                 onMoved: v => { if (menu.sink?.audio) menu.sink.audio.volume = v; }
@@ -300,6 +320,15 @@ Menu {
             IconButton { code: 0xED49; enabled: menu.player?.canGoNext ?? false; onClicked: menu.player.next() }
         }
     }
+    }
+    }
+
+    Loader {
+        id: settings
+        width: parent.width
+        height: menu.implicitHeight
+        visible: menu.whole
+        NumberAnimation on opacity { id: arriving; from: 0; to: 1; duration: 220; easing.type: Easing.OutCubic }
     }
     }
 }

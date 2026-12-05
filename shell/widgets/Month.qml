@@ -35,7 +35,8 @@ Column {
     readonly property string kept: Calendars.kept
     readonly property int revision: Calendars.revision
     onRevisionChanged: load()
-    readonly property var sources: [kept].concat((Config.values.calendars ?? []).map(p => Config.path(p)))
+    readonly property string listed: JSON.stringify(Config.values.calendars ?? [])
+    readonly property var sources: [kept].concat(JSON.parse(listed).map(p => Config.path(p)))
     property var found: []   // as read
     property int copies: 0   // identical entries from several calendars, already shown once
     // Entries that differ in their room only: same day, times and title.
@@ -60,6 +61,7 @@ Column {
             const join = (a, b) => [...new Set([a, b].filter(x => x).join(" / ").split(" / "))].join(" / ");
             first.place = join(first.place, e.place);
             first.tags = [...new Set([first.tags, e.tags].filter(x => x).join(", ").split(", "))].join(", ");
+            first.files = [...new Set((first.files ?? []).concat(e.files ?? []))];
         }
         return out;
     }
@@ -83,18 +85,25 @@ Column {
         }
         return out;
     }
-    function kindOf(e) { return kinds.findIndex(k => k.pattern.test((e.tags ?? "") + " " + (e.title ?? ""))); }
-    function colorOf(kind) { return kind < 0 ? Theme.secondary : Qt.color(kinds[kind].color); }
+    // A calendar can be set to fill its days; that goes before what its events are called.
+    function filled(file) { return (Store.calendarFilled ?? []).includes(file); }
+    function fill(file) {
+        Store.calendarFilled = filled(file) ? Store.calendarFilled.filter(f => f !== file) : (Store.calendarFilled ?? []).concat([file]);
+        Store.save();
+    }
+    // -2: from a filled calendar; -1: nothing special; else an index into kinds
+    function kindOf(e) { return (e.files ?? []).some(f => filled(f)) ? -2 : kinds.findIndex(k => k.pattern.test((e.tags ?? "") + " " + (e.title ?? ""))); }
+    function colorOf(kind) { return kind === -2 ? Theme.blue : kind < 0 ? Theme.secondary : Qt.color(kinds[kind].color); }
     readonly property var byDay: {
         const out = {};
         for (const e of events) (out[e.date] || (out[e.date] = [])).push(e);
         return out;
     }
-    // For each day with events: its kinds, special ones first (in their order), -1 standing for all others.
+    // For each day with events: its kinds, filled calendars and then special ones first, -1 standing for all others.
     readonly property var marks: {
         const out = {};
         for (const day in byDay)
-            out[day] = [...new Set(byDay[day].map(e => kindOf(e)))].sort((a, b) => (a < 0 ? 999 : a) - (b < 0 ? 999 : b));
+            out[day] = [...new Set(byDay[day].map(e => kindOf(e)))].sort((a, b) => (a === -1 ? 999 : a) - (b === -1 ? 999 : b));
         return out;
     }
     readonly property var today: byDay[selected] ?? []
@@ -176,7 +185,7 @@ Column {
                 readonly property bool picked: !root.mini && name === root.selected
                 readonly property var found: root.marks[name] ?? []
                 readonly property bool busy: found.length > 0
-                readonly property bool special: busy && found[0] >= 0
+                readonly property bool special: busy && found[0] !== -1
                 readonly property color tint: special ? root.colorOf(found[0]) : "transparent"
                 width: parent.cell; height: root.cellHeight
                 Rectangle {
@@ -217,7 +226,7 @@ Column {
         readonly property string when: (event.start ?? "") === "" ? "All day" : event.start + (event.end ? "–" + event.end : "")
         readonly property int kind: root.kindOf(event)
         height: 44
-        mark: kind < 0 ? "transparent" : root.colorOf(kind)
+        mark: kind === -1 ? "transparent" : root.colorOf(kind)
         title: event.title ?? ""
         detail: (dated ? Config.date(new Date(event.date + "T12:00"), "ddd d MMM") + " · " : "") + when + (event.place ? " · " + event.place.replace(/\s+/g, " ") : "")
     }

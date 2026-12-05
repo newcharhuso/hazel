@@ -12,7 +12,6 @@ Item {
     required property var exitTransition
     property bool active: false
     property bool released: false
-    property string displayName: ""
     property bool wifiConnected: false
     property bool hour24: false
     property list<string> presentationOutputs: []
@@ -100,7 +99,6 @@ Item {
                     interactive: false
                     wifiConnected: root.wifiConnected
                     hour24: root.hour24
-                    displayName: root.displayName
                     visible: overlay.showPresentation
                 }
             }

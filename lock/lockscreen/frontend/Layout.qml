@@ -1,7 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Window
-import QtQuick.VectorImage
 import "form"
 import Pond.System
 
@@ -13,32 +11,22 @@ Item {
     property var inputTarget: null
     property string revealText: ""
     property bool showPassword: false
-    property bool passwordTooltipVisible: false
     readonly property bool revealContentVisible: lockDisplay.revealContentVisible
     property alias displayPhase: lockDisplay.displayPhase
     property bool interactive: true
     property bool powerInteractive: interactive
     property bool restartInteractive: false
     property bool wifiConnected: false
-    property string displayName: ""
-    property bool multipleUsers: false
-    property var compositors: []
-    property int compositorIndex: -1
     property date now: new Date()
     property bool hour24: false
     property Component backgroundComponent: Component {
-        Wallpaper {
-            now: root.now
-            pixelRatio: root.pixelScale
-        }
+        Wallpaper {}
     }
     readonly property Item background: backgroundLoader.item as Item
 
     signal submitRequested
     signal shutdownRequested
     signal restartRequested
-    signal userStepRequested(int direction)
-    signal compositorRequested(int index)
 
     clip: true
 
@@ -46,8 +34,6 @@ Item {
     // Uniform scaling keeps the lock centered while wide layouts retain true
     // physical screen edges for the reveal/power controls and footer copy.
     readonly property real layoutScale: Math.min(height / canvasHeight, width / 960)
-    // A window can have a fractional scale even when Screen reports a rounded one.
-    readonly property real pixelScale: layoutScale * (Window.window?.devicePixelRatio ?? 1)
 
     onInteractiveChanged: {
         if (!interactive)
@@ -108,35 +94,19 @@ Item {
 
             Behavior on opacity { NumberAnimation { duration: 60 } }
 
-            Text {
-                id: passwordTooltip
-                objectName: "passwordTooltip"
-                renderType: Text.CurveRendering
-                visible: root.passwordTooltipVisible && root.interactive && lockDisplay.dateTimeVisible
-                    && root.controller.visibleCellCount === 13
-                x: (canvas.width - width) / 2
-                y: 238 - (baselineOffset - tooltipMetrics.capitalHeight)
-                width: 87
-                text: "Enter\nPassword"
-                horizontalAlignment: Text.AlignHCenter
-                color: theme.text
-                font.family: theme.displayFont
-                font.styleName: "Book"
-                font.pixelSize: 20
-                lineHeightMode: Text.FixedHeight
-                lineHeight: 20
-                FontMetrics { id: tooltipMetrics; font: passwordTooltip.font }
-            }
+            FontMetrics { id: capsMetrics; font.family: theme.displayFont; font.styleName: "Book"; font.pixelSize: 20 }
 
             Text {
                 renderType: Text.CurveRendering
                 objectName: "capsLockCaps"
                 visible: CapsLock.active
                 x: canvas.width / 2 - 199.5 - width / 2
-                y: 433 - (baselineOffset - tooltipMetrics.capitalHeight)
+                y: 433 - (baselineOffset - capsMetrics.capitalHeight)
                 text: "CAPS"
-                color: theme.lavender
-                font: passwordTooltip.font
+                color: theme.primary
+                font.family: theme.displayFont
+                font.styleName: "Book"
+                font.pixelSize: 20
             }
 
             Text {
@@ -144,10 +114,12 @@ Item {
                 objectName: "capsLockLock"
                 visible: CapsLock.active
                 x: canvas.width / 2 + 228 - width
-                y: 433 - (baselineOffset - tooltipMetrics.capitalHeight)
+                y: 433 - (baselineOffset - capsMetrics.capitalHeight)
                 text: "LOCK"
-                color: theme.lavender
-                font: passwordTooltip.font
+                color: theme.primary
+                font.family: theme.displayFont
+                font.styleName: "Book"
+                font.pixelSize: 20
             }
 
             SideCards {
@@ -181,7 +153,6 @@ Item {
         Form {
             id: lockDisplay
             objectName: "lockDisplay"
-            displayScale: root.layoutScale
             anchors.fill: parent
             controller: root.controller
             exitStep: root.exitTransition.exitStep

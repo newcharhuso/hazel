@@ -5,7 +5,7 @@ import Quickshell.Io
 
 // Brightness and night light, per monitor. Brightness goes to the hardware where it can be reached: the
 // backlight of a built-in panel, or DDC/CI (ddcutil) on an external one; otherwise the picture is dimmed in
-// software. Night light and software dimming are done by gamma.py.
+// software. Night light, software dimming and the dimming of an idle computer are done by gamma.py.
 Singleton {
     id: root
 
@@ -86,7 +86,8 @@ Singleton {
     readonly property var colours: {
         const out = {};
         for (const name of names) {
-            const n = night(name), dim = method(name) === "software" ? Store.dim[name] ?? 1 : 1;
+            // Idle dimming is laid over the picture, so the brightness chosen for a screen is left as it is.
+            const n = night(name), dim = (method(name) === "software" ? Store.dim[name] ?? 1 : 1) * (Idle.dimming ? Idle.dimLevel : 1);
             if (n.on || dim < 1) out[name] = { temp: n.on ? n.temp : 6500, dim: dim };
         }
         return out;

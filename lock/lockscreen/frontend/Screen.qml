@@ -7,16 +7,9 @@ Item {
     required property var controller
     property bool showPresentation: true
     property int maximumLength: 32767
-    property alias displayName: view.displayName
     property alias wifiConnected: view.wifiConnected
     property alias hour24: view.hour24
-    property alias multipleUsers: view.multipleUsers
-    property alias compositors: view.compositors
-    property alias compositorIndex: view.compositorIndex
-    property alias passwordTooltipVisible: view.passwordTooltipVisible
 
-    signal userStepRequested(int direction)
-    signal compositorRequested(int index)
 
     Form.PasswordInput {
         id: input
@@ -40,8 +33,6 @@ Item {
         onSubmitRequested: root.controller.submit()
         onShutdownRequested: root.controller.requestPower("shutdown")
         onRestartRequested: root.controller.requestPower("restart")
-        onUserStepRequested: direction => root.userStepRequested(direction)
-        onCompositorRequested: index => root.compositorRequested(index)
     }
     MouseArea {
         anchors.fill: parent

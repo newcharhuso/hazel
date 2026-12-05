@@ -1,5 +1,5 @@
--- Key bindings and autostart for the Hazel shell. Load from hyprland.lua:
---   dofile(os.getenv("HOME") .. "/gitd/hazel/hypr/hazel-shell.lua")
+-- Key bindings and autostart for the Hazel shell. Load from hyprland.lua (install.sh offers to add this):
+--   dofile("/path/to/hazel/hypr/hazel-shell.lua")
 local mainMod = "SUPER"
 local root = debug.getinfo(1, "S").source:sub(2):match("^(.*)/hypr/")
 local hazel = root .. "/shell/hazel"
@@ -38,4 +38,10 @@ hl.bind(mainMod .. " + V", menu("clipboard"))
 hl.bind(mainMod .. " + W", menu("wallpaper"))
 hl.bind(mainMod .. " + 0", hl.dsp.exec_cmd(hazel .. " boost"))
 
-hl.on("hyprland.start", function() hl.exec_cmd(hazel) end)
+hl.on("hyprland.start", function()
+    hl.exec_cmd(hazel)
+    -- The lock screen and clipboard services, for sessions that don't start them through hyprland-session.target.
+    -- Where they are not installed this does nothing.
+    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP; "
+        .. "for unit in hazel-lock hazel-clipboard; do systemctl --user start $unit.service; done")
+end)

@@ -9,7 +9,6 @@ Item {
     id: root
 
     required property var powerBackend
-    property string displayName: ""
     property bool wifiConnected: false
     property bool hour24: false
     property list<string> presentationOutputs: []
@@ -29,7 +28,6 @@ Item {
         controller: ui.controller
         exitTransition: ui.exitTransition
         released: flow.phase === "exiting"
-        displayName: root.displayName
         wifiConnected: root.wifiConnected
         hour24: root.hour24
         presentationOutputs: Quickshell.screens.filter(screen => root.showsPresentation(screen)).map(screen => screen.name)
@@ -61,7 +59,6 @@ Item {
                 anchors.fill: parent
                 controller: ui
                 showPresentation: surface.showPresentation
-                displayName: root.displayName
                 wifiConnected: root.wifiConnected
                 hour24: root.hour24
             }

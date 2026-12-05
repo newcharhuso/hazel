@@ -1,7 +1,7 @@
 import QtQuick
 import qs.core
 
-// A bar from 0 to 1; draggable when `adjustable`.
+// A bar from 0 to 1, red once the value is past it; draggable when `adjustable`.
 Item {
     id: root
 
@@ -9,6 +9,8 @@ Item {
     property bool adjustable: false
     property color fill: Theme.primary
     property bool scrolls: false // the wheel moves it too
+    property real limit: 1       // how far the wheel can take it
+    readonly property color shade: value > 1.005 ? Theme.error : fill
     signal moved(real value)
     height: adjustable ? 20 : 6
 
@@ -16,14 +18,14 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width; height: 6; radius: 3
         color: Theme.soft
-        Rectangle { width: Math.max(Math.min(root.value, 1) * parent.width, 6); height: 6; radius: 3; color: root.fill }
+        Rectangle { width: Math.max(Math.min(root.value, 1) * parent.width, 6); height: 6; radius: 3; color: root.shade }
     }
     Rectangle {
         visible: root.adjustable
         x: Math.min(root.value, 1) * (root.width - width)
         anchors.verticalCenter: parent.verticalCenter
         width: 14; height: 14; radius: 7
-        color: root.fill
+        color: root.shade
     }
     MouseArea {
         anchors.fill: parent
@@ -33,7 +35,7 @@ Item {
         onPressed: event => at(event.x)
         onPositionChanged: event => at(event.x)
         onWheel: event => {
-            if (root.scrolls) root.moved(Math.max(0, Math.min(1, root.value + (event.angleDelta.y > 0 ? 0.05 : -0.05))));
+            if (root.scrolls) root.moved(Math.max(0, Math.min(root.limit, root.value + (event.angleDelta.y > 0 ? 0.05 : -0.05))));
             else event.accepted = false;
         }
     }

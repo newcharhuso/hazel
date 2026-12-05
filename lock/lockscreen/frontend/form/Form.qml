@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Window
 import QtQuick.VectorImage
 import "RevealLayout.js" as Layout
 
@@ -12,9 +11,6 @@ Item {
     property bool showPassword: false
     property string revealText: ""
     property bool interactive: true
-    property real displayScale: 1
-    readonly property real pixelScale: displayScale * (Window.window?.devicePixelRatio ?? 1)
-    property int characterRevision: 0
     property string displayPhase: "radial"
     property real elapsedMs: 0
     property var fadeRanks: Layout.ranks(21)
@@ -23,16 +19,6 @@ Item {
     readonly property int characterCount: Layout.count(revealText.length)
     readonly property var arrangement: Layout.layout(characterCount)
     readonly property real revealScale: Math.min(1, Math.max(0.1, (width - 192) / (arrangement.width + 160)))
-    // The revision makes newly created/deleted delegates visible to this binding.
-    function outlineBoxes(revision) {
-        const boxes = [];
-        for (let index = 0; index < characters.count; ++index) {
-            const cell = characters.itemAt(index);
-            if (cell) boxes.push({x:cell.x, y:cell.y, alpha:cell.opacity});
-        }
-        boxes.push({x:submitButton.x, y:submitButton.y, alpha:submitButton.opacity});
-        return boxes;
-    }
     signal submitRequested
     function begin(next) {
         clock.stop(); elapsedMs = 0; displayPhase = next; fadeRanks = Layout.ranks(21);
@@ -80,8 +66,6 @@ Item {
         Repeater {
             id: characters
             model: root.characterCount
-            onItemAdded: root.characterRevision++
-            onItemRemoved: root.characterRevision++
             delegate: Item {
                 id: character
                 required property int index
@@ -97,12 +81,13 @@ Item {
                     : root.displayPhase === "revealIn" ? Layout.revealFade(root.elapsedMs, root.fadeRanks[index]) : 1
                 Behavior on x { enabled: root.displayPhase === "revealed"; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                 Behavior on y { enabled: root.displayPhase === "revealed"; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                Tile { color: root.theme.surface; border.width: 1; border.color: root.theme.line }
                 Text {
                     renderType: Text.CurveRendering
                     objectName: "revealedText" + character.index
                     anchors.centerIn: parent
                     text: root.revealContentVisible ? root.revealText.charAt(character.index) : ""
-                    color: "white"
+                    color: root.theme.ink
                     font.family: root.theme.displayFont; font.styleName: "Book"; font.pixelSize: 20
                 }
             }
@@ -112,9 +97,10 @@ Item {
             objectName: "revealSubmitButton"
             x: root.arrangement.submitX; y: root.arrangement.submitY
             width: 80; height: 80
-            color: root.theme.orange
+            color: "transparent"
             opacity: root.displayPhase === "revealIn" ? Layout.revealFade(root.elapsedMs, 10)
                 : root.displayPhase === "revealOut" ? 1 - Layout.progress(root.elapsedMs, 40, 120) : 1
+            Tile { color: root.theme.orange }
             VectorImage {
                 preferredRendererType: VectorImage.CurveRenderer
                 anchors.centerIn: parent
@@ -127,13 +113,6 @@ Item {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.submitRequested()
             }
-        }
-        RevealOutline {
-            objectName: "revealOutline"
-            boxes: root.outlineBoxes(root.characterRevision)
-            pixelScale: root.pixelScale * root.revealScale
-            originX: revealed.x * root.pixelScale
-            originY: revealed.y * root.pixelScale
         }
     }
 }

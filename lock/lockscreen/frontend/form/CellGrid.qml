@@ -12,34 +12,7 @@ Item {
     property real elapsedMs: 0
     property var fadeRanks: Layout.ranks(21)
     readonly property int visibleCellCount: controller.visibleCellCount
-    property bool ready: false
-    Component.onCompleted: ready = true
-    readonly property var edges: Layout.edges(GridState.CELL_POSITIONS)
     width: 400; height: 400
-    function cellOpacity(cellIndex) {
-        const item = cells.itemAt(cellIndex);
-        return item ? item.opacity : 0;
-    }
-    function edgeOpacity(owners) {
-        let result = 0;
-        for (const cellIndex of owners) result = Math.max(result, cellOpacity(cellIndex));
-        return result;
-    }
-    function edgeColor(owners) {
-        let priority = 0;
-        let color = theme.grid;
-        for (const cellIndex of owners) {
-            if (cellOpacity(cellIndex) <= 0) continue;
-            const mode = controller.cellVisual(cellIndex, exitStep).mode;
-            const rank = mode === "successFill" || mode === "successOutline" ? 3
-                : mode === "errorOutline" ? 2 : mode === "errorFill" ? 1 : 0;
-            if (rank > priority) {
-                priority = rank;
-                color = rank === 3 ? theme.success : rank === 2 ? theme.lavender : theme.error;
-            }
-        }
-        return color;
-    }
     Repeater {
         id: cells
         model: 21
@@ -87,16 +60,6 @@ Item {
                 theme: root.theme
                 visual: slot.appearDot ? { mode: "idleDot", shape: -1 } : slot.visual
             }
-        }
-    }
-    Repeater {
-        model: root.edges
-        delegate: Rectangle {
-            required property var modelData
-            x: modelData.x; y: modelData.y
-            width: modelData.w; height: modelData.h
-            color: root.ready ? root.edgeColor(modelData.owners) : root.theme.grid
-            opacity: root.ready ? root.edgeOpacity(modelData.owners) : 0
         }
     }
 }

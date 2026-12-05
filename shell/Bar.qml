@@ -16,7 +16,9 @@ PanelWindow {
 
     property bool preview: false
     readonly property string output: screen.name
-    readonly property bool compact: Compositor.tiled(output)
+    // "view": "full" or "narrow" keeps one; otherwise it narrows when a window is tiled.
+    readonly property bool compact: Config.values.view === "full" ? false : Config.values.view === "narrow" ? true : Compositor.tiled(output)
+    readonly property bool right: Config.values.side === "right" // which edge of the screen
     readonly property real k: Config.scale[output] ?? Math.max(0.85, Math.min(screen.height / 1200, 1.35))
     readonly property int targetSide: compact ? 52 : 216
     property real side: targetSide
@@ -33,8 +35,13 @@ PanelWindow {
 
     // Room for the widest menu beside the full bar; only the painted parts take input.
     readonly property int reach: 730
-    anchors { top: true; bottom: true; left: true }
-    margins.left: preview ? 236 : 0
+    anchors { top: true; bottom: true; left: !bar.right; right: bar.right }
+    // A preview stands clear of the sidebar already there; a first look ("shell/hazel try") has none to clear
+    // and closes its menus on a click elsewhere, as the installed one does.
+    readonly property bool trying: Quickshell.env("HAZEL_TRY") === "1"
+    readonly property int beside: preview && !trying ? 236 : 0
+    margins.left: right ? 0 : beside
+    margins.right: right ? beside : 0
     implicitWidth: Math.min((10 + 216 + reach) * k, screen.width - margins.left)
     color: "transparent"
     exclusionMode: preview ? ExclusionMode.Ignore : ExclusionMode.Normal
@@ -46,6 +53,7 @@ PanelWindow {
         : byKey || menuKind === "auth" || menuKind === "approve" || menuKind === "launcher" || menuKind === "dockadd" || menuKind === "clipboard" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
     IdleInhibitor { window: bar; enabled: Idle.caffeine }
     mask: Region {
+        x: bar.right ? bar.width - width : 0
         width: bar.menuCard ? bar.width : (10 + bar.side) * bar.k
         height: bar.height
     }
@@ -53,7 +61,7 @@ PanelWindow {
     // A click elsewhere closes the menu. The grab waits until the surface has taken its new layer and
     // keyboard mode; asked for any sooner, the compositor drops it at once.
     HyprlandFocusGrab { id: grab; windows: [bar]; onCleared: bar.close() }
-    Timer { id: grabbing; interval: 120; onTriggered: grab.active = bar.menuKind !== "" && !bar.preview }
+    Timer { id: grabbing; interval: 120; onTriggered: grab.active = bar.menuKind !== "" && (!bar.preview || bar.trying) }
 
     function cardOf(item) {
         while (item && item.hosted === undefined) item = item.parent;
@@ -113,10 +121,19 @@ PanelWindow {
         opening.stop();
         closing.restart();
     }
-    onCompactChanged: {
-        if (menuKind !== "auth") close();
-        else Qt.callLater(() => { if (bar.menuKind === "auth") { bar.menuCard = bar.middle(); geometry.update(); } });
+    property int configuring: 0 // settings pages open: the view and the cards are changed from there
+    // The card an open menu grows from may have just changed or gone.
+    function anchor() {
+        if (!menuCard || (menuKind !== "auth" && menuKind !== "control" && menuKind !== "settings")) return;
+        menuSpot = null;
+        menuCard = menuKind === "settings" ? controls : middle();
+        geometry.update();
     }
+    onCompactChanged: {
+        if (menuKind === "auth" || configuring > 0) Qt.callLater(anchor);
+        else close();
+    }
+    Connections { target: Arrangement; function onKeyChanged() { Qt.callLater(bar.anchor); } }
 
     NumberAnimation { id: opening; target: bar; property: "openness"; to: 1; duration: 320; easing.type: Easing.OutBack; easing.overshoot: 0.8 }
     NumberAnimation {
@@ -135,7 +152,7 @@ PanelWindow {
     PopupWindow {
         id: tooltip
         anchor.window: bar
-        anchor.rect.x: (10 + bar.side + 8) * bar.k
+        anchor.rect.x: bar.right ? bar.width - (10 + bar.side + 8) * bar.k - implicitWidth : (10 + bar.side + 8) * bar.k
         anchor.rect.y: bar.hinted ? bar.hinted.mapToItem(null, 0, bar.hinted.height / 2).y - implicitHeight / 2 : 0
         visible: bar.hinted !== null
         implicitWidth: tipColumn.width + 24
@@ -225,6 +242,7 @@ PanelWindow {
         Shape {
             visible: bar.menuCard !== null
             anchors.fill: parent
+            transform: Scale { origin.x: root.width / 2; xScale: bar.right ? -1 : 1 } // drawn for the left edge
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 fillColor: Theme.panel
@@ -238,7 +256,7 @@ PanelWindow {
         }
 
         Item {
-            x: geometry.edge
+            x: bar.right ? root.width - geometry.edge - width : geometry.edge
             y: geometry.panelTop
             width: geometry.width * geometry.g
             height: geometry.panelBottom - geometry.panelTop
@@ -248,7 +266,7 @@ PanelWindow {
             MenuHost {
                 id: menu
                 bar: bar
-                x: 14
+                x: bar.right ? 14 + parent.width - geometry.width : 14
                 y: 14 + geometry.y - geometry.panelTop
                 width: geometry.width - 28
                 height: geometry.height - 28
@@ -256,48 +274,67 @@ PanelWindow {
             }
         }
 
-        // ---- the cards
-        Column {
-            id: upper
-            x: 10; y: 10
-            width: bar.side
-            spacing: 8
-            Clock { bar: bar; visible: !bar.compact }
-            Dock { bar: bar }
-            Spaces { bar: bar }
-            Notify { bar: bar; visible: !bar.compact && root.height >= 760 }
-            MediaCard { bar: bar; visible: !bar.compact && media && root.height >= 940 }
+        // ---- the cards: each stays where it is made and is given its place from the arrangement. (Moving them
+        // between layout columns can leave a card undrawn.)
+        QtObject {
+            id: stacks
+            readonly property int gap: 8
+            readonly property real left: upper.x
+            readonly property real width: bar.side
+            function start(group) { return group === "top" ? upper.y : group === "bottom" ? lower.y : between.y + (between.height - height("middle")) / 2; }
+            function shows(group) { return group !== "middle" || !bar.compact; }
+            readonly property var slots: ({
+                clock: clockAt, dock: dockAt, spaces: spacesAt, notify: notifyAt, media: mediaAt, tray: trayAt, toggles: togglesAt,
+                plugins: pluginsAt, controls: controlsAt, calendar: calendarAt, weather: weatherAt, load: loadAt
+            })
+            function groupOf(name) { return ["top", "middle", "bottom"].find(g => Arrangement.now[g].includes(name)) ?? "top"; }
+            // The height of a group's cards before the one named, or of all of them.
+            function above(group, name) {
+                let sum = 0;
+                for (const other of Arrangement.now[group]) {
+                    if (other === name) break;
+                    const takes = slots[other].takes;
+                    if (takes > 0) sum += takes + gap;
+                }
+                return sum;
+            }
+            function height(group) { return Math.max(0, above(group, "") - gap); }
         }
-        Column {
-            id: lower
-            x: 10
-            y: root.height - 10 - height
-            width: bar.side
-            spacing: 8
-            TrayCard { bar: bar }
-            Toggles { bar: bar; visible: root.height >= 700 }
-            Plugins { bar: bar }
-            Controls { id: controls; bar: bar }
-        }
-        // The middle: in compact mode the clock, bell and artwork; in full mode weather and load, as room allows.
+        // Where the cards at the top and at the bottom are, and the room between them.
+        Item { id: upper; x: bar.right ? root.width - 10 - width : 10; y: 10; width: bar.side; height: stacks.height("top") }
+        Item { id: lower; x: upper.x; y: root.height - 10 - height; width: bar.side; height: stacks.height("bottom") }
         Item {
-            x: 10
+            id: between
+            x: upper.x
             y: 10 + upper.height
             width: bar.side
             height: Math.max(0, lower.y - y)
             Middle { id: pill; bar: bar; visible: bar.compact; anchors.verticalCenter: parent.verticalCenter }
-            Column {
-                id: ambient
-                visible: !bar.compact
-                width: parent.width
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 8
-                // As much as fits with room to breathe: load first, then the month, weather, and its forecast.
-                readonly property int taken: load.needs + (month.visible ? month.needs + spacing : 0)
-                MiniCalendar { id: month; bar: bar; visible: ambient.parent.height >= load.needs + needs + 8 }
-                Weather { id: weather; bar: bar; visible: shown && ambient.parent.height >= ambient.taken + 80; forecast: ambient.parent.height >= ambient.taken + 150 }
-                Load { id: load; bar: bar; visible: ambient.parent.height >= needs }
-            }
         }
+        // In the middle, as much as fits with room to breathe: load first, then the month, weather and its
+        // forecast.
+        QtObject {
+            id: ambient
+            readonly property real room: between.height
+            readonly property bool loadFits: !Arrangement.hidden("load") && room >= load.needs
+            readonly property bool monthFits: !Arrangement.hidden("calendar") && room >= (loadFits ? load.needs + stacks.gap : 0) + month.needs
+            readonly property real taken: (loadFits ? load.needs : 0) + (monthFits ? month.needs + stacks.gap : 0)
+        }
+
+        Placed { id: clockAt; stacks: stacks; name: "clock"; Clock { bar: bar; visible: !bar.compact } }
+        Placed { id: dockAt; stacks: stacks; name: "dock"; Dock { bar: bar } }
+        Placed { id: spacesAt; stacks: stacks; name: "spaces"; Spaces { bar: bar } }
+        Placed { id: notifyAt; stacks: stacks; name: "notify"; Notify { bar: bar; visible: !bar.compact && root.height >= 760 } }
+        Placed { id: mediaAt; stacks: stacks; name: "media"; MediaCard { bar: bar; visible: !bar.compact && media && root.height >= 940 } }
+        Placed { id: trayAt; stacks: stacks; name: "tray"; TrayCard { bar: bar } }
+        Placed { id: togglesAt; stacks: stacks; name: "toggles"; Toggles { bar: bar; visible: root.height >= 700 } }
+        Placed { id: pluginsAt; stacks: stacks; name: "plugins"; Plugins { bar: bar } }
+        Placed { id: controlsAt; stacks: stacks; name: "controls"; Controls { id: controls; bar: bar } }
+        Placed { id: calendarAt; stacks: stacks; name: "calendar"; MiniCalendar { id: month; bar: bar; visible: ambient.monthFits } }
+        Placed {
+            id: weatherAt; stacks: stacks; name: "weather"
+            Weather { id: weather; bar: bar; visible: shown && ambient.room >= ambient.taken + 80; forecast: ambient.room >= ambient.taken + 150 }
+        }
+        Placed { id: loadAt; stacks: stacks; name: "load"; Load { id: load; bar: bar; visible: ambient.loadFits } }
     }
 }

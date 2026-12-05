@@ -235,7 +235,7 @@ def listing(first, last, paths):
                 files += [os.path.join(folder, n) for n in names if n.lower().endswith(".ics")]
         elif os.path.isfile(path):
             files.append(path)
-    out, seen, unread = [], set(), []
+    out, seen, unread = [], {}, []
     for file in sorted(set(files))[:2000]:
         try:
             if os.path.getsize(file) > LIMIT:
@@ -268,8 +268,10 @@ def listing(first, last, paths):
                                  "" if whole or d != day_of(final) or finish == s else finish.strftime("%H:%M"),
                                  e.get("SUMMARY", "(no title)"), e.get("LOCATION", ""), ", ".join(e.get("CATEGORIES", [])))
                         if entry not in seen:
-                            seen.add(entry)
-                            out.append(dict(zip(("date", "start", "end", "title", "place", "tags"), entry)))
+                            seen[entry] = dict(zip(("date", "start", "end", "title", "place", "tags"), entry), files=[])
+                            out.append(seen[entry])
+                        if file not in seen[entry]["files"]:
+                            seen[entry]["files"].append(file)
                         d += timedelta(days=1)
             except (ValueError, OverflowError, TypeError):
                 continue
@@ -295,6 +297,7 @@ def merge(entries):
                 kept["place"] = kept["place"] or entry["place"]
                 tags = [t for e in (kept, entry) for t in e["tags"].split(", ") if t]
                 kept["tags"] = ", ".join(dict.fromkeys(tags))
+                kept["files"] = list(dict.fromkeys(kept["files"] + entry["files"]))
                 break
         else:
             same.append(entry)

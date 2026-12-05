@@ -1,14 +1,10 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Pond.Daylight as Daylight
 
-// The desktop wallpaper (as chosen in the Hazel shell, its config, or Noctalia); the daylight sky if none loads.
+// The desktop wallpaper (as chosen in the Hazel shell, its config, or Noctalia); a dusk gradient if none loads.
 Item {
     id: root
-
-    property date now: new Date()
-    property real pixelRatio: 1
 
     FileView {
         id: settings
@@ -28,12 +24,14 @@ Item {
         return found ? found[1] : "";
     }
 
-    Daylight.Sky {
+    Rectangle {
         anchors.fill: parent
         visible: picture.status !== Image.Ready
-        live: false
-        now: root.now
-        pixelRatio: root.pixelRatio
+        gradient: Gradient {
+            GradientStop { position: 0; color: "#1c1a0c" }
+            GradientStop { position: 0.7; color: "#4a2f1d" }
+            GradientStop { position: 1; color: "#1c1a0c" }
+        }
     }
     Image {
         id: picture

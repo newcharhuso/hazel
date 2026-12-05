@@ -48,7 +48,7 @@ Card {
         Button { kind: "control"; code: 0xEC38; tip: ["Control center"] }
         Button { kind: "launcher"; visible: !card.bar.compact || card.bar.menuKind === "launcher"; code: 0xEBB6; tip: ["Apps"] }
         Button { kind: "clipboard"; visible: !card.bar.compact || card.bar.menuKind === "clipboard"; code: 0xEA6F; tip: ["Clipboard"] }
-        Button { visible: !card.bar.compact; code: 0xEAE2; tip: ["Lock"]; onClicked: Quickshell.execDetached([Config.lock]) }
+        Button { visible: !card.bar.compact; code: 0xEAE2; tip: ["Lock"]; onClicked: Quickshell.execDetached(Config.locking()) }
         Button { kind: "session"; visible: !card.bar.compact || card.bar.menuKind === "session"; code: 0xEB0D; tip: ["Session"] }
     }
 }

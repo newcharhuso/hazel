@@ -13,8 +13,10 @@ PanelWindow {
 
     screen: Quickshell.screens.find(s => s.name === (Quickshell.env("HAZEL_MONITOR") || Hyprland.focusedMonitor?.name)) ?? Quickshell.screens[0]
     visible: Notices.popups.length > 0
-    anchors { top: true; left: true }
-    margins { top: 10; left: 10 }
+    // "popups": "left" or "right"; otherwise on the sidebar's side.
+    readonly property bool right: Config.values.popups === "right" || (Config.values.popups !== "left" && Config.values.side === "right")
+    anchors { top: true; left: !root.right; right: root.right }
+    margins { top: 10; left: 10; right: 10 }
     implicitWidth: 360
     implicitHeight: Math.max(1, stack.implicitHeight)
     color: "transparent"

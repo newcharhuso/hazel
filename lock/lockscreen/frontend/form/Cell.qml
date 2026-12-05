@@ -18,25 +18,25 @@ Item {
     function shapeSource(shape) {
         const index = Math.max(0, Math.min(3, shape));
         const names = ["flower", "hexagon", "lily", "leaf"];
-        const prefix = visual.mode === "delete" && index > 0 ? "glyph" : "shape";
+        const prefix = index > 0 ? "glyph" : "shape";
         return Qt.resolvedUrl("../assets/" + prefix + "-" + names[index] + ".svg");
     }
 
-    Rectangle {
-        anchors.fill: parent
+    Tile {
+        readonly property string mode: root.visual.mode
         color: {
-            if (root.visual.mode === "caretOn" || root.visual.mode === "caretEnter")
+            if (mode === "caretOn" || mode === "caretEnter")
                 return root.theme.orange;
-            if (root.visual.mode === "shape")
-                return root.theme.lavender;
-            if (root.visual.mode === "delete" || root.visual.mode === "errorFill")
+            if (mode === "shape")
+                return root.theme.primary;
+            if (mode === "delete" || mode === "errorFill")
                 return root.theme.error;
-            if (root.visual.mode === "successFill")
+            if (mode === "successFill")
                 return root.theme.success;
-            return "transparent";
+            return root.theme.surface;
         }
-        // Shared edges are drawn once by CellGrid.
-        border.width: 0
+        border.width: mode === "errorOutline" || mode === "successOutline" ? 2 : color === root.theme.surface ? 1 : 0
+        border.color: mode === "errorOutline" ? root.theme.error : mode === "successOutline" ? root.theme.success : root.theme.line
     }
 
     // Preloads in the background; a load still running when shown finishes at once.
@@ -71,7 +71,7 @@ Item {
         height: 10
         radius: 5
         anchors.centerIn: parent
-        color: root.visual.mode === "caretOn" ? root.theme.orangeDot : root.theme.lavender
+        color: root.visual.mode === "caretOn" ? root.theme.orangeDot : root.theme.primary
         visible: root.visual.mode === "idleDot" || root.visual.mode === "caretOn" || root.visual.mode === "caretOff"
     }
 

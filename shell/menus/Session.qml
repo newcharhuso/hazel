@@ -25,8 +25,8 @@ Menu {
     Repeater {
         id: rows
         model: [
-            { code: 0xEAE2, title: "Lock", cmd: [Config.lock] },
-            { code: 0xEAF8, title: "Lock and suspend", cmd: [Config.lock, "--suspend"] },
+            { code: 0xEAE2, title: "Lock", cmd: Config.locking() },
+            { code: 0xEAF8, title: "Lock and suspend", cmd: Config.locking("--suspend") },
             { code: 0xEBA8, title: "Log out", cmd: ["sh", "-c", "uwsm check is-active >/dev/null 2>&1 && exec uwsm stop; exec hyprctl dispatch 'hl.dsp.exit()'"], confirm: true },
             { code: 0xEB13, title: "Reboot", cmd: ["systemctl", "reboot"], confirm: true },
             { code: 0xEB0D, title: "Shut down", cmd: ["systemctl", "poweroff"], confirm: true }

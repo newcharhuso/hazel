@@ -10,9 +10,10 @@ import argparse
 import importlib.util
 import json
 import os
+import re
 import shutil
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 # the Limine theme already knows where the wallpaper, palette and font are
@@ -20,6 +21,9 @@ spec = importlib.util.spec_from_file_location("limine_theme", os.path.join(HERE,
 shared = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(shared)
 rgb = shared.rgb
+# the lock screen's shapes, in its order
+ASSETS = os.path.join(HERE, "..", "..", "..", "lock", "lockscreen", "frontend", "assets")
+SHAPES = ("shape-flower", "glyph-hexagon", "glyph-lily", "glyph-leaf")
 
 PLYMOUTH = """[Plymouth Theme]
 Name=Hazel
@@ -41,31 +45,56 @@ def smooth(size, draw):
     return big.resize(size, Image.LANCZOS)
 
 
-def card(width, height, lines, surface, ink, u):
-    """A sidebar card holding centred lines of (text, size, colour, weight)."""
-    def draw(d, k):
-        d.rounded_rectangle([1, 1, width * k - 2, height * k - 2], radius=round(26 * u) * k,
-                            fill=rgb(surface, 214), outline=rgb(ink, 36), width=k * max(1, round(1.5 * u)))
-        faces = [ImageFont.truetype(shared.font_file(weight), round(size * u) * k) for _, size, _, weight in lines]
-        gap = round(14 * u) * k
-        tall = [sum(face.getmetrics()) for face in faces]
-        y = (height * k - sum(tall) - gap * (len(lines) - 1)) // 2
-        for (text, _, colour, _), face, h in zip(lines, faces, tall):
-            d.text((width * k // 2, y), text, font=face, fill=rgb(colour), anchor="ma")
-            y += h + gap
-    return smooth((width, height), draw)
+def outlines(path):
+    """The points of an SVG path made of absolute M, L, H, V, C and Z commands, one list for each part."""
+    parts, points = [], []
+    for command, rest in re.findall(r"([MLHVCZ])([^MLHVCZ]*)", path):
+        n = [float(v) for v in re.findall(r"-?\d*\.?\d+", rest)]
+        if command == "M":
+            points = [(n[0], n[1])]
+            parts.append(points)
+        elif command == "L":
+            points += zip(n[::2], n[1::2])
+        elif command == "H":
+            points.append((n[0], points[-1][1]))
+        elif command == "V":
+            points.append((points[-1][0], n[0]))
+        elif command == "C":
+            for i in range(0, len(n), 6):
+                a, b, c, d = points[-1], n[i:i + 2], n[i + 2:i + 4], n[i + 4:i + 6]
+                for step in range(1, 25):
+                    t = step / 24
+                    points.append(tuple((1 - t) ** 3 * a[j] + 3 * (1 - t) ** 2 * t * b[j]
+                                        + 3 * (1 - t) * t ** 2 * c[j] + t ** 3 * d[j] for j in (0, 1)))
+    return parts
 
 
-def cell(side, fill, dot, ink):
+def shape(d, name, scale, colour):
+    """One of the lock screen's shapes in the middle of a cell, "scale" pixels to the lock screen's one."""
+    with open(os.path.join(ASSETS, name + ".svg"), encoding="utf-8") as f:
+        svg = f.read()
+    box = [float(v) for v in re.search(r'viewBox="([^"]+)"', svg).group(1).split()]
+    left, top = (80 - box[2]) / 2, (80 - box[3]) / 2
+    for tag in re.findall(r"<path[^>]*>", svg):
+        stroke = re.search(r'stroke-width="([^"]+)"', tag)
+        for part in outlines(re.search(r' d="([^"]+)"', tag).group(1)):
+            points = [((left + x) * scale, (top + y) * scale) for x, y in part]
+            if stroke:
+                d.line(points, fill=colour, width=round(float(stroke.group(1)) * scale))
+            else:
+                d.polygon(points, fill=colour)
+
+
+def cell(side, fill, line=None, dot=None, mark=None, ink=None):
+    """A password cell as on the lock screen, where it is 80 wide: a small card set in from its place."""
     def draw(d, k):
-        edge = [0, 0, side * k - 1, side * k - 1]
-        if fill:
-            d.rectangle(edge, fill=rgb(fill))
-            r = side * k // 11
-            c = side * k // 2
-            d.ellipse([c - r, c - r, c + r, c + r], fill=rgb(dot))
-        else:
-            d.rectangle(edge, outline=rgb(ink, 120), width=max(k, side * k // 48))
+        scale = side * k / 80
+        d.rounded_rectangle([3 * scale, 3 * scale, 77 * scale - 1, 77 * scale - 1], radius=18 * scale,
+                            fill=fill, outline=line, width=max(k, round(scale)))
+        if dot:
+            d.ellipse([35 * scale, 35 * scale, 45 * scale, 45 * scale], fill=dot)
+        if mark:
+            shape(d, mark, scale, ink)
     return smooth((side, side), draw)
 
 
@@ -79,9 +108,7 @@ def main():
     u = height / 1200
     with open(shared.PALETTE, encoding="utf-8") as f:
         colours = json.load(f)["dark"]
-    term = colours["terminal"]
-    surface, ink, soft = colours["mSurface"], colours["mOnSurface"], colours["mOnSurfaceVariant"]
-    dark = colours["mOnPrimary"]
+    surface, ink = colours["mSurface"], colours["mOnSurface"]
     os.makedirs(args.out, exist_ok=True)
 
     def save(image, name):
@@ -90,18 +117,15 @@ def main():
     source = args.wallpaper or shared.chosen()
     base = (shared.ImageOps.fit(Image.open(os.path.expanduser(source)).convert("RGB"), (width, height), Image.LANCZOS)
             if source else Image.new("RGB", (width, height), rgb(surface)[:3]))
-    save(Image.alpha_composite(base.convert("RGBA"), Image.new("RGBA", base.size, rgb(surface, 84))).convert("RGB"),
+    # darkened as much as behind the lock screen
+    save(Image.alpha_composite(base.convert("RGBA"), Image.new("RGBA", base.size, (0, 0, 0, 64))).convert("RGB"),
          "background")
     side = round(74 * u)
-    save(cell(side, None, None, ink), "cell-empty")
-    save(cell(side, term["normal"]["magenta"], dark, ink), "cell-typed")
-    save(cell(side, colours["mSecondary"], dark, ink), "cell-next")
-    save(cell(side, colours["mError"], dark, ink), "cell-wrong")
-    big = (round(520 * u), round(150 * u))
-    save(card(*big, [("Disk password", 40, ink, "Bold"), ("unlocks this computer", 19, soft, "Regular")], surface, ink, u), "card-password")
-    save(card(*big, [("Try again", 40, colours["mError"], "Bold"), ("that password did not unlock it", 19, soft, "Regular")], surface, ink, u), "card-wrong")
-    for name, text in (("boot", "starting"), ("shutdown", "shutting down"), ("reboot", "restarting")):
-        save(card(round(300 * u), round(78 * u), [(text, 22, ink, "Medium")], surface, ink, u), "card-" + name)
+    save(cell(side, rgb(surface, 189), line=rgb(ink, 36)), "cell-empty")
+    for i, mark in enumerate(SHAPES):
+        save(cell(side, rgb(colours["mPrimary"]), mark=mark, ink=rgb(colours["mOnPrimary"])), f"cell-typed-{i}")
+    save(cell(side, rgb(colours["mSecondary"]), dot=rgb(colours["mOnSecondary"])), "cell-next")
+    save(cell(side, rgb(colours["mError"])), "cell-wrong")
     shutil.copy(os.path.join(HERE, "hazel.script"), args.out)
     with open(os.path.join(args.out, "hazel.plymouth"), "w", encoding="utf-8") as f:
         f.write(PLYMOUTH)

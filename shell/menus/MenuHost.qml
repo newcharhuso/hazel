@@ -15,7 +15,7 @@ Item {
         downloads: "Downloads.qml", approve: "Approve.qml", auth: "Auth.qml", calendar: "Calendar.qml", session: "Session.qml", audio: "Audio.qml",
         battery: "Battery.qml", media: "Media.qml", launcher: "Launcher.qml", notifications: "Notifications.qml",
         tray: "TrayMenu.qml", dock: "DockMenu.qml", dockadd: "Launcher.qml", network: "Network.qml", bluetooth: "Bluetooth.qml", clipboard: "Clipboard.qml",
-        wallpaper: "Wallpapers.qml", phone: "Phone.qml", control: "Control.qml", display: "Display.qml"
+        wallpaper: "Wallpapers.qml", settings: "Settings.qml", phone: "Phone.qml", control: "Control.qml", display: "Display.qml"
     })
 
     Loader {

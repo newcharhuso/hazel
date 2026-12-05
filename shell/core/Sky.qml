@@ -11,15 +11,29 @@ Singleton {
 
     property var now: null // { location_name, current, forecast_days }
     property var place: null
-    readonly property var wanted: Config.values.weather ?? null
+    readonly property string asked: JSON.stringify(Config.values.weather ?? null)
+    readonly property var wanted: JSON.parse(asked)
+    property string before: ""
+    property string trouble: "" // why the named place gives no weather
     readonly property string cache: Config.cacheDir + "/weather.json"
 
     onWantedChanged: {
+        trouble = "";
+        // another place than before: what is shown is no longer about it
+        if (before !== "" && before !== "null") { place = null; now = null; }
+        before = asked;
         if (!wanted) { place = null; now = null; return; }
-        if (wanted.latitude !== undefined) place = wanted;
-        else if (wanted.name) get("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + encodeURIComponent(wanted.name), r => {
+        look();
+    }
+    function look() {
+        if (!wanted) return;
+        if (wanted.latitude !== undefined) { place = wanted; return; }
+        const name = wanted.name;
+        if (name) get("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + encodeURIComponent(name), r => {
+            if (wanted?.name !== name) return;
             const hit = r.results?.[0];
             if (hit) place = { name: hit.name + ", " + hit.country, latitude: hit.latitude, longitude: hit.longitude };
+            else trouble = "No place called \"" + name + "\" was found.";
         });
     }
     onPlaceChanged: refresh()
@@ -63,6 +77,6 @@ Singleton {
             try { root.now = JSON.parse(text()).snapshot ?? null; } catch (e) {}
         }
     }
-    Timer { id: retry; interval: 120000; onTriggered: root.refresh() }
+    Timer { id: retry; interval: 120000; onTriggered: root.place ? root.refresh() : root.look() }
     Timer { interval: 1800000; running: root.place !== null; repeat: true; onTriggered: root.refresh() }
 }

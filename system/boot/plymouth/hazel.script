@@ -54,17 +54,10 @@ far     = [0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2];
 count = 13;
 for (i = 0; i < count; i++) {
     outline[i] = Sprite();
+    shape[i] = Math.Int(Math.Random() * 4) % 4;
     lit[i] = Sprite();
     lit[i].SetOpacity(0);
 }
-
-card_password = Sprite();
-card_wrong = Sprite();
-card_status = Sprite();
-mode = Plymouth.GetMode();
-status = "card-boot.png";
-if (mode == "shutdown") status = "card-shutdown.png";
-if (mode == "reboot") status = "card-reboot.png";
 
 # every size and place, from the screens there are now
 fun arrange() {
@@ -74,21 +67,18 @@ fun arrange() {
 
     global.zoom = global.height / global.background.GetHeight();
     empty = picture("cell-empty.png");
-    global.typed = picture("cell-typed.png");
+    for (i = 0; i < 4; i++) global.typed[i] = picture("cell-typed-" + i + ".png");
     global.next = picture("cell-next.png");
     global.wrong = picture("cell-wrong.png");
-    side = empty.GetWidth() - 1;
+    side = empty.GetWidth();
     for (i = 0; i < global.count; i++) {
         x = global.middle_x + (global.columns[i] - 2.5) * side;
         y = down(0.53) + (global.rows[i] - 2.5) * side;
         global.outline[i].SetImage(empty);
         global.outline[i].SetPosition(x, y, 1);
-        global.lit[i].SetImage(global.typed);
+        global.lit[i].SetImage(global.typed[global.shape[i]]);
         global.lit[i].SetPosition(x, y, 2);
     }
-    put(global.card_password, picture("card-password.png"), down(0.17), 3);
-    put(global.card_wrong, picture("card-wrong.png"), down(0.17), 3);
-    put(global.card_status, picture(global.status), down(0.87), 3);
     # the pictures are not blown up for dense screens, so text takes its size from the screen too
     global.font = "Sans " + Math.Int(global.height / 90);
 }
@@ -101,19 +91,16 @@ last_entry = "";
 last_message = "";
 refused = 0;
 tick = 0;
+shown = 0;          # cells filled when they were last drawn
 
 fun show_asking(on) {
     global.asking = on;
-    global.card_password.SetOpacity(on == "password" && !global.refused);
-    global.card_wrong.SetOpacity(on == "password" && global.refused);
-    global.card_status.SetOpacity(on == 0);
 }
 
 fun write_texts() {
     global.prompt_line = NULL;
     global.answer_line = NULL;
     global.message_line = NULL;
-    if (global.asking == "password") global.prompt_line = text_sprite(global.last_prompt, down(0.80));
     if (global.asking == "question") {
         global.prompt_line = text_sprite(global.last_prompt, down(0.17));
         global.answer_line = text_sprite(global.last_entry, down(0.80));
@@ -122,13 +109,18 @@ fun write_texts() {
 }
 
 fun cells(filled) {
+    # as on the lock screen, a cell gets a new shape each time it is filled
+    for (i = global.shown; i < filled && i < global.count; i++) global.shape[i] = Math.Int(Math.Random() * 4) % 4;
+    global.shown = filled;
     for (i = 0; i < global.count; i++) {
-        if (i < filled) {
-            global.lit[i].SetImage(global.typed);
+        if (global.refused && filled == 0) {
+            global.lit[i].SetImage(global.wrong);
+            global.lit[i].SetOpacity(1);
+        } else if (i < filled) {
+            global.lit[i].SetImage(global.typed[global.shape[i]]);
             global.lit[i].SetOpacity(1);
         } else if (i == filled) {
-            if (global.refused && filled == 0) global.lit[i].SetImage(global.wrong);
-            else global.lit[i].SetImage(global.next);
+            global.lit[i].SetImage(global.next);
             global.lit[i].SetOpacity(1);
         } else global.lit[i].SetOpacity(0);
     }
@@ -191,7 +183,7 @@ fun refresh() {
         glow = Math.Sin(global.tick / 9 - global.far[i] * 1.2);
         if (glow < 0) glow = 0;
         if (i == 0) global.lit[i].SetImage(global.next);
-        else global.lit[i].SetImage(global.typed);
+        else global.lit[i].SetImage(global.typed[global.shape[i]]);
         global.lit[i].SetOpacity(glow);
     }
 }

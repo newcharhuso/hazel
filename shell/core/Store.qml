@@ -18,6 +18,8 @@ Singleton {
     property alias autoProfile: saved.autoProfile // switch power profiles with the charger
     property alias calendarCombine: saved.calendarCombine // show same title and time as one, rooms together
     property alias calendarWeekStart: saved.calendarWeekStart // a day's name; empty: as the config or locale says
+    property alias calendarFilled: saved.calendarFilled // calendar files whose days are filled with colour
+    property alias idle: saved.idle // idle times and dim level chosen in the Displays menu
     property alias powerSource: saved.powerSource // the source that was last acted on
     property alias powerBefore: saved.powerBefore // the profile to return to on the charger
     property alias syncNight: saved.syncNight
@@ -47,6 +49,8 @@ Singleton {
             property bool autoProfile: false
             property bool calendarCombine: false
             property string calendarWeekStart: ""
+            property var calendarFilled: []
+            property var idle: ({})
             property var pins: []
             property var launches: ({})
             property var docked: []

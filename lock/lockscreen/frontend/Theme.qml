@@ -2,16 +2,17 @@ import QtQuick
 
 QtObject {
     readonly property color background: "#1a1409"
-    readonly property color grid: "#f0e5ff"
-    readonly property color lavender: "#d1c9ff"
-    readonly property color glyph: "#643957"
+    // The password cells: the surface and edge of the cards, filled with the palette's colours.
+    readonly property color surface: Qt.rgba(28 / 255, 26 / 255, 12 / 255, 0.74)
+    readonly property color line: Qt.rgba(1, 247 / 255, 233 / 255, 0.14)
+    readonly property color ink: "#fff7e9"
+    readonly property color primary: "#efe4cc"
+    readonly property color primaryInk: "#2c271b"
     readonly property color orange: "#ff9f67"
-    readonly property color orangeDot: "#632b0f"
+    readonly property color orangeDot: "#2c1a0c"
     readonly property color error: "#f3798c"
     readonly property color success: "#cef058"
     readonly property color text: "white"
-    readonly property color iconDisc: "#f0e5ff"
-    readonly property color powerLabel: "#ffc5a7"
 
     readonly property string displayFont: "JetBrainsMono NF SemiBold"
     readonly property string uiFont: "JetBrainsMono NF SemiBold"

@@ -14,7 +14,7 @@ Column {
         clipboard: { code: 0xEA6F, label: "Clipboard", run: () => link.ask(["--send-clipboard"], "Clipboard sent") },
         share: { code: 0xEC91, label: "Send files", run: () => link.open(["/usr/bin/python3", "-I", link.helper, "send", link.phone.id]) },
         sftp: { code: 0xEAAD, label: "Browse", run: () => link.open(["/usr/bin/python3", "-I", link.helper, "browse", link.phone.id]) },
-        sms: { code: 0xEAEF, label: "Messages", run: () => link.open(["kdeconnect-sms", "--device", link.phone.id]) },
+        sms: { code: 0xEAEF, label: "Messages", run: () => link.messages() },
         lockdevice: { code: 0xEAE2, label: "Lock", run: () => link.ask(["--lock"], "Lock asked for") }
     })
     // Which of them this phone offers. A string, so that the buttons are only made anew when it changes.

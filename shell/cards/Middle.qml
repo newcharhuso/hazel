@@ -9,6 +9,11 @@ Card {
     readonly property var player: Mpris.players.values.find(p => p.isPlaying && p.trackTitle)
         ?? Mpris.players.values.find(p => p.trackTitle) ?? null
     SystemClock { id: now; precision: SystemClock.Minutes }
+    // What fits in "room": the clock, then the bell, then the cover of what is playing.
+    property real room: 100000
+    readonly property int least: 46 + 2 * padding
+    readonly property int belled: least + 8 + 34
+    readonly property int full: belled + (player !== null ? 8 + 36 : 0)
     Column {
         width: parent.width
         spacing: 8
@@ -26,6 +31,7 @@ Card {
         }
         Tile {
             id: bell
+            visible: card.room >= card.belled
             bar: card.bar
             anchors.horizontalCenter: parent.horizontalCenter
             code: Notices.unread ? 0xED07 : 0xEA35
@@ -37,7 +43,7 @@ Card {
         }
         Item {
             id: art
-            visible: card.player !== null
+            visible: card.player !== null && card.room >= card.full
             anchors.horizontalCenter: parent.horizontalCenter
             width: 36; height: 36
             Component.onCompleted: card.bar.register("media", art)

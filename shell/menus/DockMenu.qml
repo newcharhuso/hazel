@@ -51,7 +51,7 @@ Menu {
             visible: menu.entry !== null
             code: 0xEB0B
             title: menu.windows.length ? "New window" : "Open"
-            onClicked: { menu.entry.execute(); menu.bar.close(); }
+            onClicked: { Apps.start(menu.entry); menu.bar.close(); }
         }
         Repeater {
             model: menu.entry?.actions ?? []
@@ -59,7 +59,7 @@ Menu {
                 required property var modelData
                 code: 0xEA99
                 title: modelData.name
-                onClicked: { modelData.execute(); menu.bar.close(); }
+                onClicked: { Apps.count(menu.entry); modelData.execute(); menu.bar.close(); }
             }
         }
         Act {

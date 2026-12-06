@@ -3,8 +3,8 @@ import Quickshell
 import qs.core
 import qs.widgets
 
-// Applications: a grid with the pinned ones first and the rest by how often they are started; typing
-// turns it into a ranked list. Right click or Ctrl+P pins here, the corner button or Ctrl+D to the dock.
+// Applications: a grid by how often they are started, or by name, with the pinned ones first unless that is
+// turned off; typing turns it into a ranked list. Right click or Ctrl+P pins here, the corner button or Ctrl+D to the dock.
 // Opened from the dock's free cell, a click adds to or takes from the dock.
 Menu {
     id: menu
@@ -17,10 +17,13 @@ Menu {
     property int selected: 0
     readonly property string query: field.text.trim().toLowerCase()
     readonly property var all: [...DesktopEntries.applications.values].filter(e => !e.noDisplay)
-    function used(e) { return Store.launches[e.id] ?? 0; }
+    // "launcherSort": "name" instead of by use; "launcherPins": false leaves pinned applications in their place.
+    readonly property bool byName: Config.values.launcherSort === "name"
+    readonly property bool pinsFirst: Config.values.launcherPins !== false
+    function used(e) { return byName ? 0 : Store.launches[e.id] ?? 0; }
     function order(a, b) { return used(b) - used(a) || a.name.localeCompare(b.name); }
-    readonly property var pinned: adding ? [] : Store.pins.map(id => all.find(e => e.id === id)).filter(e => e)
-    readonly property var others: all.filter(e => adding || !Store.pins.includes(e.id)).sort(order)
+    readonly property var pinned: adding || !pinsFirst ? [] : Store.pins.map(id => all.find(e => e.id === id)).filter(e => e)
+    readonly property var others: all.filter(e => !pinned.includes(e)).sort(order)
     readonly property int dockMark: 0xF704 // in the dock
     readonly property int dockAdd: 0xEA69
     readonly property var matches: {
@@ -51,14 +54,13 @@ Menu {
     function start(entry) {
         if (!entry) return;
         if (adding) { dock(entry); return; }
-        Store.launches = Object.assign({}, Store.launches, { [entry.id]: used(entry) + 1 });
-        Store.save();
-        entry.execute();
+        Apps.start(entry);
         bar.close();
     }
     function pin(entry) {
         if (!entry) return;
         if (adding) { dock(entry); return; }
+        if (!pinsFirst) return; // nothing would show for it
         Store.pins = Store.pins.includes(entry.id) ? Store.pins.filter(id => id !== entry.id) : Store.pins.concat([entry.id]);
         Store.save();
         selected = Math.max(0, flat.findIndex(e => e.id === entry.id));
@@ -155,7 +157,7 @@ Menu {
     Label {
         id: help
         width: parent.width; leftPadding: 4
-        text: menu.adding ? "Click an app to add it to the dock, or to take it out" : "Right click pins here · the corner button pins to the dock"
+        text: menu.adding ? "Click an app to add it to the dock, or to take it out" : (menu.pinsFirst ? "Right click pins here · " : "") + "The corner button pins to the dock"
         font.pixelSize: 10; color: Theme.faded
     }
     Flickable {
@@ -204,7 +206,7 @@ Menu {
                         title: modelData.name
                         selected: current
                         onClicked: menu.start(modelData)
-                        IconButton { visible: !menu.adding && (match.current || Store.pins.includes(match.modelData.id)); code: Store.pins.includes(match.modelData.id) ? 0xF68D : 0xEC9C; onClicked: menu.pin(match.modelData) }
+                        IconButton { visible: !menu.adding && menu.pinsFirst && (match.current || Store.pins.includes(match.modelData.id)); code: Store.pins.includes(match.modelData.id) ? 0xF68D : 0xEC9C; onClicked: menu.pin(match.modelData) }
                         IconButton {
                             readonly property bool docked: Apps.pinOf(match.modelData) !== null
                             visible: match.current || docked

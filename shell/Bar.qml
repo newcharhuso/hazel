@@ -70,7 +70,7 @@ PanelWindow {
     function register(kind, item) { spots.push({ kind: kind, item: item }); }
     // Opened by key or command: grow from the button for that menu if it is on screen, else from the controls.
     // A password request and the control center grow from the middle of the bar, wherever that is in this view.
-    function middle() { return compact ? pill : weather.visible ? weather : load.visible ? load : controls; }
+    function middle() { return compact ? (pill.visible ? pill : controls) : weather.visible ? weather : load.visible ? load : controls; }
     function openKind(kind) {
         if (kind === "auth") {
             if (Permission.flow) open(kind, middle(), null);
@@ -299,6 +299,19 @@ PanelWindow {
                 return sum;
             }
             function height(group) { return Math.max(0, above(group, "") - gap); }
+            // The height of all the cards above and below the middle but one, with a gap for each. That one is
+            // not looked at: its own height is being worked out from this.
+            function besides(name) {
+                let sum = 0;
+                for (const other of Arrangement.now.top.concat(Arrangement.now.bottom)) {
+                    if (other === name) continue;
+                    const takes = slots[other].takes;
+                    if (takes > 0) sum += takes + gap;
+                }
+                return sum;
+            }
+            // What the dock may take of the narrow bar and still leave "middle" for the card there.
+            function dockRoom(middle) { return root.height - 28 - besides("dock") - middle; }
         }
         // Where the cards at the top and at the bottom are, and the room between them.
         Item { id: upper; x: bar.right ? root.width - 10 - width : 10; y: 10; width: bar.side; height: stacks.height("top") }
@@ -309,7 +322,7 @@ PanelWindow {
             y: 10 + upper.height
             width: bar.side
             height: Math.max(0, lower.y - y)
-            Middle { id: pill; bar: bar; visible: bar.compact; anchors.verticalCenter: parent.verticalCenter }
+            Middle { id: pill; bar: bar; room: between.height - 16; visible: bar.compact && room >= least; anchors.verticalCenter: parent.verticalCenter }
         }
         // In the middle, as much as fits with room to breathe: load first, then the month, weather and its
         // forecast.
@@ -322,7 +335,7 @@ PanelWindow {
         }
 
         Placed { id: clockAt; stacks: stacks; name: "clock"; Clock { bar: bar; visible: !bar.compact } }
-        Placed { id: dockAt; stacks: stacks; name: "dock"; Dock { bar: bar } }
+        Placed { id: dockAt; stacks: stacks; name: "dock"; Dock { bar: bar; most: stacks.dockRoom(pill.full) } }
         Placed { id: spacesAt; stacks: stacks; name: "spaces"; Spaces { bar: bar } }
         Placed { id: notifyAt; stacks: stacks; name: "notify"; Notify { bar: bar; visible: !bar.compact && root.height >= 760 } }
         Placed { id: mediaAt; stacks: stacks; name: "media"; MediaCard { bar: bar; visible: !bar.compact && media && root.height >= 940 } }

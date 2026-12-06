@@ -12,8 +12,9 @@ Menu {
     menuWidth: 440
     property string page: "layout"
     property bool sure: false // asked once to reset
+    property bool forgetting: false // asked once to forget the start counts
     property string complaint: "" // why the last typed value was not taken
-    onPageChanged: { complaint = ""; sure = false; view.contentY = 0; }
+    onPageChanged: { complaint = ""; sure = false; forgetting = false; view.contentY = 0; }
     // Counted by the bar, which would otherwise close its menu when the width is changed here.
     Component.onCompleted: bar.configuring++
     Component.onDestruction: bar.configuring--
@@ -388,6 +389,26 @@ Menu {
         Heading { text: "Volume" }
         Switch { title: "Stop at 100% before going past"; on: Config.values.volumeStop !== false; onClicked: Config.set("volumeStop", !on) }
         Switch { title: "Volume and brightness popup"; on: Config.values.osd !== false; onClicked: Config.set("osd", !on) }
+        Heading { text: "App launcher" }
+        Choice {
+            title: "Order"
+            options: [{ label: "Most used", value: "used" }, { label: "By name", value: "name" }]
+            current: Config.values.launcherSort === "name" ? "name" : "used"
+            onPicked: v => Config.set("launcherSort", v)
+        }
+        Switch { title: "Pinned apps on top"; on: Config.values.launcherPins !== false; onClicked: Config.set("launcherPins", !on) }
+        IconButton {
+            visible: Object.keys(Store.launches).length > 0
+            outline: !menu.forgetting
+            danger: menu.forgetting
+            label: menu.forgetting ? "Again to forget which apps are used most" : "Start counting use afresh"
+            onClicked: {
+                if (!menu.forgetting) { menu.forgetting = true; return; }
+                menu.forgetting = false;
+                Store.launches = ({});
+                Store.save();
+            }
+        }
         Heading { text: "Interruptions" }
         Switch { title: "Do Not Disturb"; on: Store.dnd; onClicked: { Store.dnd = !Store.dnd; Store.save(); } }
         Switch {

@@ -65,8 +65,17 @@ text, links and files (the file picker needs `kdialog` or `zenity`), opens its s
 messages, and lists its notifications, which can be cleared or answered. Each control appears only where
 the device offers it.
 
+Its **Messages** button lists the phone's text messages (SMS and MMS; other chat apps are not part of this), opens
+a conversation and answers it. The search line finds conversations and contacts by name or number, and a contact or
+a typed number starts a new one. Names come from the contacts KDE Connect syncs. Messages are read from KDE Connect
+only while that page is open and Hazel stores none of them. An answer that the phone does not show back is marked
+as unconfirmed. Attachments and new groups are left to KDE Connect's own window, behind the button in the corner.
+
 The sidebar, menus and popups are see-through, so the compositor's blur shows behind them; `"opacity"`
 in the config sets how solid they are (0.2 to 1).
+
+In the narrow sidebar open applications stand first in the dock, which scrolls when the screen is too short for
+it all.
 
 The dock's free cell adds an application to it (with every row full, a small button that shows on
 hover), as does the corner button on an application in the
@@ -97,8 +106,9 @@ Days with a holiday are tinted pink and days with a birthday lime, recognised by
 The battery menu can limit charging where the hardware offers a long-life mode or a charge threshold;
 changing it asks for your password.
 
-The launcher shows pinned applications first, then the rest by how often you start them. Right click, or
-`Ctrl+P`, pins and unpins.
+The launcher shows pinned applications first, then the rest by how often you start them, from the launcher or the
+dock. Settings, under Behaviour, can order them by name instead (`"launcherSort": "name"`), leave pinned ones in
+their place (`"launcherPins": false`) and start the counting afresh. Right click, or `Ctrl+P`, pins and unpins.
 
 On monitors at about 100% scale the shell draws at twice the size and shrinks the result, which smooths
 small text and icons; `"supersample": false` turns that off.

@@ -63,6 +63,8 @@ Item {
             look.running = true;
         }
     }
+    // The text messages take the whole menu, with a way back to where they were asked for.
+    function messages() { bar.open("messages", bar.menuCard, { device: phone.id, from: bar.menuKind }); }
     // One that opens a window of its own: the menu gets out of its way.
     function open(args) { Quickshell.execDetached(args); bar.close(); }
 }

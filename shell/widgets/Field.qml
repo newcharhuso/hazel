@@ -6,9 +6,11 @@ Rectangle {
     id: field
 
     property string hint: ""
+    property alias text: input.text // as it is being typed
     signal entered(string text)
     signal abandoned
     function grab() { input.forceActiveFocus(); }
+    function clear() { input.text = ""; }
     width: parent ? parent.width : 0
     height: 34
     radius: 10

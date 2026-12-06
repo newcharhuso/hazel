@@ -80,10 +80,21 @@ Singleton {
         return { apps: apps, tray: rest };
     }
 
+    // Every start is counted, wherever it was asked from: the launcher can order by it.
+    function count(entry) {
+        Store.launches = Object.assign({}, Store.launches, { [entry.id]: (Store.launches[entry.id] ?? 0) + 1 });
+        Store.save();
+    }
+    function start(entry) {
+        if (!entry) return;
+        count(entry);
+        entry.execute();
+    }
+
     function launch(app) {
         if (app.windows.length === 0) {
             if (app.tray && !app.tray.onlyMenu) app.tray.activate();
-            else DesktopEntries.heuristicLookup(app.id)?.execute();
+            else start(DesktopEntries.heuristicLookup(app.id));
             return;
         }
         // Repeated clicks cycle through an app's windows.

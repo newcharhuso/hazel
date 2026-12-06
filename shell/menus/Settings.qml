@@ -417,6 +417,28 @@ Menu {
             on: Config.values.polkit !== false
             onClicked: Config.set("polkit", !on)
         }
+        Heading { text: "Lock screen" }
+        Note { text: "Restart and shut down there ask for the password, and the password cells blink to say so." }
+        Choice {
+            title: "Blinks"
+            options: [{ label: "Off", value: 0 }, { label: "1", value: 1 }, { label: "2", value: 2 }, { label: "3", value: 3 }]
+            current: Config.values.lockBlinks ?? 2
+            onPicked: v => Config.set("lockBlinks", v)
+        }
+        Row {
+            spacing: 6
+            Repeater {
+                model: ["#cba6f7", "#89b4fa", "#94e2d5", "#f9e2af", "#ff9f67", "#f5c2e7"]
+                Rectangle {
+                    required property string modelData
+                    width: 22; height: 22; radius: 11
+                    color: modelData
+                    border.width: (Config.values.lockBlinkColor ?? "#cba6f7") === modelData ? 3 : 0
+                    border.color: Theme.ink
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Config.set("lockBlinkColor", parent.modelData) }
+                }
+            }
+        }
         Heading { text: "Lock screen program" }
         Note { text: Config.lock }
         Field { hint: "Path of a program that locks, Enter"; onEntered: text => menu.check("-x", text, () => Config.set("lockCommand", text), "There is no program that can be run at " + text + ".") }

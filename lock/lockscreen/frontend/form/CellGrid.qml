@@ -12,6 +12,25 @@ Item {
     property real elapsedMs: 0
     property var fadeRanks: Layout.ranks(21)
     readonly property int visibleCellCount: controller.visibleCellCount
+    // A power button chosen: the cells blink in waves from the centre, asking for the password.
+    property string armed: ""
+    property real waveMs: -1 // how far the waves have run; -1: none
+    readonly property int waveEvery: 800
+    property int blinks: 2 // 0: only the button shows the choice
+    function ripple() { if (armed && blinks > 0) waves.restart(); }
+    function still() { waves.stop(); waveMs = -1; }
+    onArmedChanged: armed ? ripple() : still()
+    NumberAnimation {
+        id: waves
+        target: root; property: "waveMs"
+        from: 0; to: root.waveEvery * root.blinks; duration: to
+        onFinished: root.waveMs = -1
+    }
+    Connections {
+        target: root.controller
+        function onAnimationPhaseChanged() { if (root.controller.animationPhase === "authenticating") root.still(); }
+        function onErrorAnimationFinished() { root.ripple(); } // a wrong password leaves the choice made
+    }
     width: 400; height: 400
     Repeater {
         id: cells
@@ -27,6 +46,13 @@ Item {
             readonly property bool appearDot: index >= 13 && appearAnimation.running
                 && root.controller.animationState.inputLength <= index
             x: GridState.CELL_POSITIONS[index][0]; y: GridState.CELL_POSITIONS[index][1]
+            // steps from the centre cell
+            readonly property int ring: (Math.abs(x - 160) + Math.abs(y - 160)) / 80
+            readonly property real glow: {
+                if (root.waveMs < 0) return 0;
+                const t = root.waveMs % root.waveEvery - ring * 120;
+                return t > 0 && t < 280 ? 0.85 * Math.sin(Math.PI * t / 280) : 0;
+            }
             width: 80; height: 80
             opacity: {
                 if (!available || visual.mode === "hidden") return 0;
@@ -60,6 +86,7 @@ Item {
                 theme: root.theme
                 visual: slot.appearDot ? { mode: "idleDot", shape: -1 } : slot.visual
             }
+            Tile { visible: slot.glow > 0; color: root.theme.blink; opacity: slot.glow }
         }
     }
 }

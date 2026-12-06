@@ -9,6 +9,8 @@ Item {
     property int maximumLength: 32767
     property alias wifiConnected: view.wifiConnected
     property alias hour24: view.hour24
+    property alias blinks: view.blinks
+    property alias blinkColor: view.blinkColor
 
 
     Form.PasswordInput {
@@ -28,8 +30,9 @@ Item {
         inputTarget: input
         revealText: showPassword || revealContentVisible ? input.text : ""
         interactive: root.controller.acceptingInput
-        powerInteractive: root.controller.active
-        restartInteractive: root.controller.active
+        powerInteractive: root.controller.active && !root.controller.inputBlocked
+        restartInteractive: root.controller.active && !root.controller.inputBlocked
+        armedPower: root.controller.armedPower
         onSubmitRequested: root.controller.submit()
         onShutdownRequested: root.controller.requestPower("shutdown")
         onRestartRequested: root.controller.requestPower("restart")

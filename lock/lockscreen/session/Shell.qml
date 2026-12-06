@@ -44,6 +44,7 @@ ShellRoot {
             } catch (e) { console.warn("Hazel config:", e); }
         }
     }
+    BlinkChoice { id: blink }
     QtObject {
         id: power
         function shutdown() { Quickshell.execDetached(["/usr/bin/systemctl", "poweroff"]); }
@@ -55,6 +56,8 @@ ShellRoot {
         sourceComponent: Session {
             wifiConnected: network.wifiConnected
             hour24: dateTime.hour24
+            blinks: blink.blinks
+            blinkColor: blink.colour
             powerBackend: power
             presentationOutputs: (Quickshell.env("POND_LOCK_OUTPUTS") || "").split(",").filter(name => name.length > 0)
             onFinished: locker.active = false

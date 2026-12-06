@@ -11,7 +11,7 @@ The **settings menu** (the gear in the control center, where it takes the whole 
 width, screen edge and cards (order, top or bottom, hidden), its looks (solidness, corners, highlight colour,
 font, size per screen), clock, calendars and weather, and idle, volume and notification behaviour. What is chosen
 there is saved in `~/.local/state/hazel/settings.json` and wins over the config file, which is not rewritten;
-one button resets it. The lock screen reads its clock from the config file only.
+one button resets it. The lock screen takes its blink settings from there too, but its clock from the config file only.
 
 In the config file, settings go in `~/.config/hazel/config.json`; everything is optional
 (see [`config.example.json`](../config.example.json)).
@@ -102,6 +102,12 @@ blue; it is off until you turn it on, and goes before the colours below.
 Days with a holiday are tinted pink and days with a birthday lime, recognised by an event's categories or title
 (English, German and Turkish words). `"calendarKinds"` in the config adds your own, checked first: a list of
 `{ "match": "exam|prüfung", "color": "#cba6f7" }`, where `match` is a regular expression.
+
+On the lock screen, restarting and shutting down need the password: the button only chooses, the password cells
+blink purple in a wave from the centre, twice, and the password entered next does it without unlocking. How often
+(`lockBlinks`, 0 to 5) and in what colour (`lockBlinkColor`, `#rrggbb`) can be set in the settings menu under
+Behaviour or in the config file. `Esc`, the same button again or half a minute untouched takes the choice back. The
+computer's own power button and the unlocked session menu are not affected.
 
 The battery menu can limit charging where the hardware offers a long-life mode or a charge threshold;
 changing it asks for your password.

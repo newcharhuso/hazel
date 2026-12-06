@@ -16,6 +16,7 @@ Item {
     property bool interactive: true
     property bool powerInteractive: true
     property bool restartInteractive: false
+    property string armedPower: ""
     property var weather: null
     readonly property color ink: "#fff7e9"
     readonly property color faded: Qt.rgba(1, 247 / 255, 233 / 255, 0.65)
@@ -116,9 +117,10 @@ Item {
         id: button
         required property int code
         property bool usable: true
+        property bool chosen: false
         signal clicked
         width: 64; height: 52; radius: 12
-        color: mouse.containsMouse && usable ? Qt.rgba(1, 247 / 255, 233 / 255, 0.12) : "transparent"
+        color: chosen ? Qt.alpha(root.theme.blink, 0.35) : mouse.containsMouse && usable ? Qt.rgba(1, 247 / 255, 233 / 255, 0.12) : "transparent"
         opacity: usable ? 1 : 0.35
         Label { anchors.centerIn: parent; text: root.icon(button.code); font.pixelSize: 24 }
         MouseArea {
@@ -286,12 +288,14 @@ Item {
                 }
                 Button {
                     objectName: "restartButton"
+                    chosen: root.armedPower === "restart"
                     code: 0xF0709
                     usable: root.restartInteractive && root.powerInteractive
                     onClicked: root.restartClicked()
                 }
                 Button {
                     objectName: "shutdownButton"
+                    chosen: root.armedPower === "shutdown"
                     code: 0xF0425
                     usable: root.powerInteractive
                     onClicked: root.shutdownClicked()

@@ -11,6 +11,8 @@ Item {
     required property var powerBackend
     property bool wifiConnected: false
     property bool hour24: false
+    property int blinks: 2
+    property color blinkColor: "#cba6f7"
     property list<string> presentationOutputs: []
     readonly property bool secure: lockSession.secure
     function holdsLock() { return lockSession.locked; }
@@ -61,6 +63,8 @@ Item {
                 showPresentation: surface.showPresentation
                 wifiConnected: root.wifiConnected
                 hour24: root.hour24
+                blinks: root.blinks
+                blinkColor: root.blinkColor
             }
         }
     }

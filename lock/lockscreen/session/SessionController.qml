@@ -78,6 +78,12 @@ Item {
         function onSucceeded() {
             if (root.phase !== "authenticating")
                 return;
+            // A password typed to restart or shut down does that and nothing else: the lock is not released.
+            if (root.frontend.submittedPower !== "") {
+                root.phase = "editing";
+                root.frontend.powerApproved();
+                return;
+            }
             root.phase = "approving";
             root.authentication.pamReady = false;
             root.transitionFailed = false;

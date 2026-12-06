@@ -9,6 +9,9 @@ Item {
     property bool authenticationPending: false
     property bool inputBlocked: false
     property bool active: true
+    // Restarting and shutting down take the password too: a power button only chooses what the next one is for.
+    property string armedPower: ""     // "restart" or "shutdown" once chosen
+    property string submittedPower: "" // what the password being checked was typed for; empty: to unlock
     readonly property bool acceptingInput: active && !authenticationPending && !inputBlocked && grid.acceptingInput
     property alias controller: grid
     property alias exitTransition: exit
@@ -23,6 +26,7 @@ Item {
         if (!acceptingInput || !currentText.length)
             return;
         const credential = currentText;
+        submittedPower = armedPower; // as it was when Enter was pressed, whatever is clicked meanwhile
         authenticationPending = true;
         grid.beginAuthentication(credential.length);
         currentText = "";
@@ -31,6 +35,8 @@ Item {
 
     function resetInput() {
         currentText = "";
+        armedPower = "";
+        submittedPower = "";
         grid.reset();
         authenticationPending = false;
         inputReset();
@@ -46,14 +52,37 @@ Item {
         grid.authenticationSucceeded();
     }
 
+    // The same button again takes the choice back.
     function requestPower(action) {
-        if (!active)
+        if (!active || authenticationPending || inputBlocked || (action !== "shutdown" && action !== "restart"))
             return;
+        armedPower = armedPower === action ? "" : action;
+        refocusRequested();
+    }
+
+    function cancelPower() {
+        if (!authenticationPending)
+            armedPower = "";
+    }
+
+    // Only to be called once the password has been accepted. The screen stays locked.
+    function powerApproved() {
+        const action = submittedPower;
+        resetInput();
         if (action === "shutdown")
             powerBackend.shutdown();
         else if (action === "restart")
             powerBackend.reboot();
     }
+
+    // A choice left alone is forgotten, so that a password typed much later only unlocks.
+    Timer {
+        id: forget
+        interval: 30000
+        running: root.armedPower !== "" && !root.authenticationPending
+        onTriggered: root.armedPower = ""
+    }
+    onCurrentTextChanged: if (forget.running) forget.restart()
 
     Form.AnimationController {
         id: grid

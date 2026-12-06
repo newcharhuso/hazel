@@ -9,6 +9,8 @@ Item {
     property int exitStep: 0
     required property var theme
     property bool showPassword: false
+    property string armedPower: ""
+    property int blinks: 2
     property string revealText: ""
     property bool interactive: true
     property string displayPhase: "radial"
@@ -50,6 +52,8 @@ Item {
         objectName: "lockGrid"
         x: (root.width - width) / 2; y: 320
         controller: root.controller; theme: root.theme
+        armed: root.armedPower
+        blinks: root.blinks
         exitStep: root.exitStep
         visibilityPhase: root.displayPhase === "radial" ? "shown" : root.displayPhase === "radialOut" ? "out"
             : root.displayPhase === "radialIn" ? "in" : "hidden"

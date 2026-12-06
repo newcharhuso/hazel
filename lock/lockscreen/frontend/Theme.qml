@@ -10,6 +10,7 @@ QtObject {
     readonly property color primaryInk: "#2c271b"
     readonly property color orange: "#ff9f67"
     readonly property color orangeDot: "#2c1a0c"
+    property color blink: "#cba6f7" // a power button chosen, and the cells asking for its password
     readonly property color error: "#f3798c"
     readonly property color success: "#cef058"
     readonly property color text: "white"

@@ -25,6 +25,9 @@ TextInput {
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             submitRequested();
             event.accepted = true;
+        } else if (event.key === Qt.Key_Escape) {
+            inputContext.cancelPower();
+            event.accepted = true;
         }
     }
 

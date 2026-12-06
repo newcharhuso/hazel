@@ -10,7 +10,7 @@ ShellRoot {
         onSubmitRequested: result.restart()
         onSuccessAnimationFinished: Qt.quit()
     }
-    Timer { id: result; interval: 600; onTriggered: ui.authenticationSucceeded() }
+    Timer { id: result; interval: 600; onTriggered: ui.submittedPower ? ui.powerApproved() : ui.authenticationSucceeded() }
     FloatingWindow {
         title: "hazel-lock-preview"
         implicitWidth: 1280; implicitHeight: 800

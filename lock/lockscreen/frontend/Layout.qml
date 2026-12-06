@@ -16,6 +16,9 @@ Item {
     property bool interactive: true
     property bool powerInteractive: interactive
     property bool restartInteractive: false
+    property string armedPower: ""
+    property int blinks: 2
+    property alias blinkColor: theme.blink
     property bool wifiConnected: false
     property date now: new Date()
     property bool hour24: false
@@ -133,6 +136,7 @@ Item {
                 interactive: root.interactive
                 powerInteractive: root.powerInteractive
                 restartInteractive: root.restartInteractive
+                armedPower: root.armedPower
                 onRevealClicked: {
                     root.refocusInput();
                     root.showPassword = !root.showPassword;
@@ -159,6 +163,8 @@ Item {
             theme: theme
             revealText: root.revealText
             showPassword: root.showPassword
+            armedPower: root.armedPower
+            blinks: root.blinks
             interactive: root.interactive
             onSubmitRequested: root.submitRequested()
         }

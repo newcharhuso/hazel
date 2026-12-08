@@ -134,6 +134,8 @@ read again when it changes, and very large files are shown only in part, which t
 left them, under your windows; the cross removes one without touching the file.
 Their blur comes from a layer rule in `hypr/hazel-shell.lua`.
 
+Text too long for its column is cut off: click the row to open it and see all of it, click again to close it.
+
 Boolean cells are tickboxes: a click on the box ticks or unticks it and saves. In a CSV file those are the cells that
 read exactly `TRUE` or `FALSE`; in an Excel file only true boolean cells, and a formula's answer cannot be clicked.
 

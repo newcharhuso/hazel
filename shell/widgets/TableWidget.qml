@@ -4,7 +4,7 @@ import Quickshell.Io
 import qs.core
 
 // A CSV or Excel file as a table on the desktop. Wheel scrolls, Shift+wheel scrolls sideways, Ctrl+wheel zooms; the file
-// is read again when it changes. Booleans are tickboxes, ticked by a click. A double click edits a cell (Enter saves, Tab goes on, Esc leaves it), a right
+// is read again when it changes. A click on a row opens it to show all its text, another closes it. Booleans are tickboxes, ticked by a click. A double click edits a cell (Enter saves, Tab goes on, Esc leaves it), a right
 // click inserts and deletes rows and columns. The table shows a change only once the file holds it.
 DeskFrame {
     id: card
@@ -28,6 +28,9 @@ DeskFrame {
     note: !table ? "" : (table.more ? "first " + table.rows.length + " rows shown, the file is larger" : table.rows.length + (table.rows.length === 1 ? " row" : " rows"))
         + (table.locked ? " · " + table.locked : "") + (writer.running ? " · saving…" : "")
 
+    property int opened: -1 // the row shown with all its text
+    property real openedHeight: 0
+
     function zoomBy(factor) {
         const next = Math.round(Math.max(0.6, Math.min(zoom * factor, 2.5)) * 100) / 100;
         if (next !== zoom) zoomed(next);
@@ -48,8 +51,8 @@ DeskFrame {
         reader.command = ["python3", Quickshell.shellDir + "/table.py", "read", file].concat(sheet ? [sheet] : []);
         reader.running = true;
     }
-    onFileChanged: { table = null; trouble = ""; refused = ""; cell = null; asked = null; changes = []; pending = ({}); across.contentX = 0; list.contentY = 0; again.restart(); }
-    onSheetChanged: { cell = null; asked = null; across.contentX = 0; list.contentY = 0; again.restart(); }
+    onFileChanged: { table = null; trouble = ""; refused = ""; cell = null; asked = null; changes = []; pending = ({}); opened = -1; across.contentX = 0; list.contentY = 0; again.restart(); }
+    onSheetChanged: { cell = null; asked = null; opened = -1; across.contentX = 0; list.contentY = 0; again.restart(); }
     Component.onCompleted: load()
     Timer { id: again; interval: 300; onTriggered: card.load() }
     FileView { path: card.file; preload: false; watchChanges: true; printErrors: false; onFileChanged: again.restart() }
@@ -67,6 +70,8 @@ DeskFrame {
     }
     function show(reply) {
         const y = list.contentY - list.originY;
+        // With rows added or gone, the same number is another row.
+        if (reply.rows.length !== table?.rows.length) opened = -1;
         table = reply;
         list.contentY = list.originY + Math.max(0, Math.min(y, list.contentHeight - list.height));
     }
@@ -107,9 +112,9 @@ DeskFrame {
     function isTick(row, column) { return table?.ticks?.[row + "," + column] !== undefined; }
     // A formula's answer is only shown; ticking it would replace the formula.
     function canTick(row, column) { return !table.locked && !table.formulas?.[row + "," + column]; }
-    function onBox(row, column, x) {
+    function onBox(row, column, x, y) {
         const from = startOf(column) + Math.round(6 * zoom);
-        return column >= 0 && isTick(row, column) && x >= from - 3 && x <= from + boxSize + 3;
+        return column >= 0 && isTick(row, column) && x >= from - 3 && x <= from + boxSize + 3 && y <= rowHeight;
     }
     function tick(row, column) {
         const key = row + "," + column;
@@ -150,8 +155,17 @@ DeskFrame {
         const x = startOf(column), w = widths[column];
         across.contentX = Math.max(0, Math.min(Math.max(across.contentX, x + w - across.width), x));
         if (row < 0) return;
-        const top = row * rowHeight, y = list.contentY - list.originY;
-        list.contentY = list.originY + Math.max(0, Math.min(Math.max(y, top + rowHeight - list.height), top));
+        showRows(topOf(row), rowHeight);
+    }
+    function topOf(row) { return row * rowHeight + (opened >= 0 && row > opened ? openedHeight - rowHeight : 0); }
+    // Scrolls as little as it takes to have this stretch in view, its top first.
+    function showRows(top, height) {
+        const y = list.contentY - list.originY;
+        list.contentY = list.originY + Math.max(0, Math.min(Math.max(y, top + height - list.height), top));
+    }
+    function unfold(row) {
+        opened = opened === row ? -1 : row;
+        if (opened >= 0) Qt.callLater(() => { if (opened >= 0) showRows(topOf(opened), openedHeight); });
     }
     function columnAt(x) {
         for (let i = 0, sum = 0; i < widths.length; i++) if (x < (sum += widths[i])) return i;
@@ -170,15 +184,24 @@ DeskFrame {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         hoverEnabled: true
-        cursorShape: containsMouse && card.onBox(row, card.columnAt(mouseX), mouseX) ? Qt.PointingHandCursor : Qt.ArrowCursor
+        cursorShape: containsMouse && card.onBox(row, card.columnAt(mouseX), mouseX, mouseY) ? Qt.PointingHandCursor : Qt.ArrowCursor
+        property int before: -1 // what was open before the first of two clicks
         onPressed: card.leave()
         onDoubleClicked: mouse => {
             const column = card.columnAt(mouse.x);
-            if (mouse.button === Qt.LeftButton && !card.onBox(row, column, mouse.x)) card.edit(row, column);
+            if (mouse.button !== Qt.LeftButton || card.onBox(row, column, mouse.x, mouse.y)) return;
+            // Editing, not opening: undo what the first click did.
+            card.opened = before;
+            card.edit(row, column);
         }
         onClicked: mouse => {
             const column = card.columnAt(mouse.x);
-            if (mouse.button === Qt.LeftButton && card.onBox(row, column, mouse.x)) { card.tick(row, column); return; }
+            if (mouse.button === Qt.LeftButton) {
+                before = card.opened;
+                if (card.onBox(row, column, mouse.x, mouse.y)) card.tick(row, column);
+                else if (row >= 0) card.unfold(row);
+                return;
+            }
             if (mouse.button !== Qt.RightButton || column < 0 || card.table?.locked) return;
             const at = mapToItem(complaint.parent, mouse.x, mouse.y);
             card.asked = { row: row, column: column, x: at.x, y: at.y };
@@ -190,8 +213,16 @@ DeskFrame {
         property var values: []
         property bool head: false
         property int row: -1
-        height: card.rowHeight
+        property bool open: false
+        // Where one line of text sits in the middle of a closed row; kept when open, so it does not move.
+        readonly property real pad: Math.max(0, Math.floor((card.rowHeight - letters.height) / 2))
+        height: {
+            let most = card.rowHeight;
+            if (open) for (let i = 0; i < fields.count; i++) most = Math.max(most, fields.itemAt(i)?.implicitHeight ?? 0);
+            return most;
+        }
         Repeater {
+            id: fields
             model: card.widths.length
             Text {
                 id: entry
@@ -199,16 +230,18 @@ DeskFrame {
                 readonly property var ticked: card.table?.ticks?.[cells.row + "," + index]
                 width: card.widths[index]; height: cells.height
                 leftPadding: Math.round(6 * card.zoom); rightPadding: leftPadding
-                verticalAlignment: Text.AlignVCenter
+                topPadding: cells.pad; bottomPadding: cells.pad
+                wrapMode: cells.open ? Text.Wrap : Text.NoWrap
+                maximumLineCount: cells.open ? 1000 : 1
                 horizontalAlignment: card.table?.numeric[index] ? Text.AlignRight : Text.AlignLeft
                 text: ticked !== undefined ? "" : cells.values[index] ?? ""
                 textFormat: Text.PlainText
-                elide: Text.ElideRight
+                elide: cells.open ? Text.ElideNone : Text.ElideRight
                 font.family: Theme.font; font.pixelSize: card.size; font.bold: cells.head
                 color: Theme.ink
                 Rectangle {
                     visible: entry.ticked !== undefined
-                    x: entry.leftPadding; anchors.verticalCenter: parent.verticalCenter
+                    x: entry.leftPadding; y: Math.round((card.rowHeight - height) / 2)
                     width: card.boxSize; height: width; radius: Math.round(width / 4)
                     color: entry.ticked ? Theme.primary : "transparent"
                     border.width: entry.ticked ? 0 : 1.5
@@ -256,9 +289,11 @@ DeskFrame {
                 delegate: Rectangle {
                     id: line
                     required property int index
-                    width: list.width; height: card.rowHeight; radius: 6
-                    color: index % 2 ? Theme.alpha(Theme.ink, 0.05) : "transparent"
-                    Cells { row: line.index; values: card.table?.rows[line.index] ?? [] }
+                    readonly property bool open: card.opened === index
+                    width: list.width; height: fields.height; radius: 6
+                    color: open ? Theme.soft : index % 2 ? Theme.alpha(Theme.ink, 0.05) : "transparent"
+                    Cells { id: fields; row: line.index; open: line.open; values: card.table?.rows[line.index] ?? [] }
+                    Binding { target: card; property: "openedHeight"; value: fields.height; when: line.open; restoreMode: Binding.RestoreNone }
                     CellArea { row: line.index }
                 }
             }
@@ -320,7 +355,7 @@ DeskFrame {
     Rectangle {
         visible: card.cell !== null
         x: card.cell ? card.startOf(card.cell.column) - across.contentX : 0
-        y: !card.cell ? 0 : complaint.height + (card.cell.row < 0 ? 0 : card.rowHeight * (card.cell.row + 1) - (list.contentY - list.originY))
+        y: !card.cell ? 0 : complaint.height + (card.cell.row < 0 ? 0 : card.rowHeight + card.topOf(card.cell.row) - (list.contentY - list.originY))
         width: !card.cell ? 0 : Math.max(card.widths[card.cell.column] ?? 0, Math.min(input.contentWidth + 24, across.width))
         height: card.rowHeight
         radius: 6

@@ -45,13 +45,28 @@ PanelWindow {
         onHeightChanged: root.settle()
         Loader {
             id: card
-            sourceComponent: root.entry?.kind === "table" ? table : null
+            sourceComponent: root.entry?.kind === "table" ? table : root.entry?.kind === "note" ? sticky : null
             onLoaded: root.settle()
         }
     }
     // The card is positioned within the area, not within its loader.
     function settle() { if (card.item && entry) card.item.place(entry.x, entry.y, entry.w, entry.h); }
 
+    Component {
+        id: sticky
+        NoteWidget {
+            parent: area
+            file: root.entry?.file ?? ""
+            zoom: root.entry?.zoom ?? 1
+            writeAtOnce: Desk.fresh === root.uid
+            Component.onCompleted: if (writeAtOnce) Desk.fresh = ""
+            onMoved: file => Desk.change(root.uid, { file: file })
+            onPickAnother: Desk.choose("note", file => Desk.change(root.uid, { file: file }))
+            onZoomed: zoom => Desk.change(root.uid, { zoom: zoom })
+            onPlaced: (x, y, w, h) => Desk.change(root.uid, { x: x, y: y, w: w, h: h })
+            onDiscarded: Desk.remove(root.uid)
+        }
+    }
     Component {
         id: table
         TableWidget {
@@ -62,7 +77,7 @@ PanelWindow {
             onSheetPicked: name => Desk.change(root.uid, { sheet: name })
             onPlaced: (x, y, w, h) => Desk.change(root.uid, { x: x, y: y, w: w, h: h })
             onZoomed: zoom => Desk.change(root.uid, { zoom: zoom })
-            onPickAnother: Desk.choose(file => Desk.change(root.uid, { file: file, sheet: "" }))
+            onPickAnother: Desk.choose("table", file => Desk.change(root.uid, { file: file, sheet: "" }))
             onClosed: Desk.remove(root.uid)
         }
     }

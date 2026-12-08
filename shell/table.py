@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """CSV and Excel files for the desktop's table widget.
 
-    table.py pick        ask for a file: prints {"file": "…"}, {"file": ""} if none was chosen, or {"error": …}
+    table.py pick [md]   ask for a table, or a Markdown note: prints {"file": "…"}, {"file": ""} if none was chosen, or {"error": …}
     table.py read FILE [SHEET]
                          prints {"columns", "rows", "chars", "numeric", "ticks", "more", "locked", "undo"} or {"error": …};
                          "ticks" {"row,column": true|false} are the cells shown as tickboxes: the boolean ones
@@ -41,11 +41,12 @@ LENGTH = 500  # characters of one cell
 UNDOS = 20
 
 
-def pick():
+def pick(kind="table"):
+    label, patterns = ("Notes", "*.md *.markdown *.txt") if kind == "md" else ("Tables", "*.csv *.tsv *.xlsx *.xlsm")
     if shutil.which("kdialog"):
-        argv = ["kdialog", "--getopenfilename", os.path.expanduser("~"), "*.csv *.tsv *.xlsx *.xlsm|Tables"]
+        argv = ["kdialog", "--getopenfilename", os.path.expanduser("~"), f"{patterns}|{label}"]
     elif shutil.which("zenity"):
-        argv = ["zenity", "--file-selection", "--file-filter=Tables | *.csv *.tsv *.xlsx *.xlsm *.CSV *.TSV *.XLSX", "--file-filter=All files | *"]
+        argv = ["zenity", "--file-selection", f"--file-filter={label} | {patterns} {patterns.upper()}", "--file-filter=All files | *"]
     else:
         return {"error": "Picking a file needs zenity or kdialog."}
     done = subprocess.run(argv, capture_output=True, text=True)
@@ -343,8 +344,8 @@ def table(path, rows, more, locked):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["pick"]:
-        print(json.dumps(pick()))
+    if sys.argv[1:] in (["pick"], ["pick", "md"]):
+        print(json.dumps(pick(*sys.argv[2:])))
     elif len(sys.argv) in (3, 4) and sys.argv[1] == "read":
         print(json.dumps(read(*sys.argv[2:])))
     elif len(sys.argv) == 3 and sys.argv[1] == "edit":

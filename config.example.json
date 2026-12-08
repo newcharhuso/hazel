@@ -8,6 +8,7 @@
 
   "wallpaper": "~/Pictures/Wallpapers/example.jpg",
   "wallpaperDir": "~/Pictures/Wallpapers",
+  "notesDir": "~/Documents/Notes",
   "weather": { "name": "London" },
   "polkit": true,
   "opacity": 0.55,

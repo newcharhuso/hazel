@@ -15,7 +15,7 @@ MP4, 5 MB, with stand-in data).
 - A sidebar that is full on an empty workspace and folds to a narrow one when a window is tiled.
 - A control center, and menus for apps, network, Bluetooth, sound, displays, calendar, phone and more.
 - Notifications, wallpaper, idle handling and the password prompt for permissions.
-- Desktop widgets, added by right clicking the desktop: for now, a table that shows and edits a CSV or Excel file.
+- Desktop widgets, added by right clicking the desktop: a table that shows and edits a CSV or Excel file, and sticky notes.
 - A lock screen with a password field of rounded cells, and optional [boot screens](docs/boot.md) to match.
 
 ## Requirements
@@ -121,6 +121,7 @@ idle, volume and notification behaviour. The rest is in
 | ![Calendar with a holiday and a birthday marked](media/calendar.jpg) | ![Notifications with buttons and a reply](media/notifications.jpg) |
 | ![Lock screen](media/lock-screen.jpg) | ![Disk password screen](media/disk-password.jpg) |
 | ![Boot menu](media/boot-menu.jpg) | ![The calendar up close](media/calendar-close.jpg) |
+| ![A desktop table widget showing an Excel sheet with tickboxes](media/widget-table.jpg) | ![Two sticky notes on the desktop, one formatted and one being written](media/widget-notes.jpg) |
 
 ![The control center opening its phone and battery pages](media/control.webp)
 

@@ -121,7 +121,13 @@ Click the weather card (or `shell/hazel menu weather`) for the forecast in full:
 humidity, sunrise and sunset, the next 24 hours and the week, with the chance of rain. It says when it was last
 updated, and when that failed.
 
-Right click the desktop to add a widget or change the wallpaper. A **table** widget shows a `.csv`, `.tsv` or Excel
+Right click the desktop to add a widget or change the wallpaper. A **sticky note** is a Markdown file, new ones in
+`~/Documents/Notes` (`"notesDir"` in the config), shown formatted and written as plain text (pictures show as links,
+so that opening a note fetches nothing): click to write (`Esc` or a click elsewhere is
+done) and it saves as you type. Its folder button opens another `.md` or `.txt` file, `Ctrl`+wheel changes the text
+size, and the cross takes it off the desktop but keeps the file, unless nothing was written in it. If the file is
+changed elsewhere while you are writing, it is left as it is and your text goes to a file beside it. Notes are moved
+and resized like the table. A **table** widget shows a `.csv`, `.tsv` or Excel
 (`.xlsx`, `.xlsm`) file you pick: drag its title bar to move it, its right edge, bottom edge or any corner to resize it; the wheel scrolls,
 `Shift`+wheel scrolls sideways, `Ctrl`+wheel or the buttons zoom. The first row is taken as the headings, the file is
 read again when it changes, and very large files are shown only in part, which the title says. Widgets stay where you

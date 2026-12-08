@@ -365,14 +365,7 @@ Menu {
         }
 
         Heading { text: "Weather" }
-        Note {
-            text: !Sky.wanted ? "Off. Nothing is fetched and the location is never guessed."
-                : Sky.place ? "Shown for " + (Sky.place.name || "the configured position") + "."
-                : "Looking up " + (Sky.wanted.name ?? "the position") + "…"
-        }
-        Note { text: Sky.trouble; color: Theme.error }
-        Field { hint: "A city, Enter (sent to open-meteo.com)"; onEntered: text => Config.set("weather", { name: text }) }
-        IconButton { visible: Sky.wanted !== null; outline: true; label: "Turn weather off"; onClicked: Config.set("weather", null) }
+        WeatherSetup { width: parent.width }
 
         Heading { text: "Wallpaper folder" }
         Note { text: Config.values.wallpaperDir || "Beside the configured wallpaper, else ~/Pictures/Wallpapers" }

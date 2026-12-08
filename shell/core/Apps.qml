@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.SystemTray
 
 // The dock: pinned and running programs. A program with a tray item shows only here and carries the item.
@@ -14,8 +15,48 @@ Singleton {
         if (String(name).startsWith("/")) return "file://" + name;
         return fallback ? Quickshell.iconPath(name, fallback) : Quickshell.iconPath(name, true);
     }
+    // Shortcuts on the desktop are not among the installed applications, so they are read apart (desktop.py), and
+    // again whenever the launcher opens.
+    property var shortcuts: []
+    function refresh() { reading.running = true; }
+    Component.onCompleted: refresh()
+    Process {
+        id: reading
+        command: ["python3", Quickshell.shellDir + "/desktop.py"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    root.shortcuts = JSON.parse(text).map(s => Object.assign(s, {
+                        actions: [],
+                        execute: () => Quickshell.execDetached(["sh", "-c",
+                            'gio launch "$0" || notify-send -u critical -a Hazel "Could not start $1"', s.file, s.name])
+                    }));
+                } catch (e) { console.warn("Desktop shortcuts:", e); }
+            }
+        }
+    }
+    // An application by its id or window class, installed ones first.
+    function lookup(name) {
+        const key = String(name ?? "").toLowerCase();
+        return DesktopEntries.heuristicLookup(name)
+            ?? shortcuts.find(s => s.id.toLowerCase() === key || s.startupClass.toLowerCase() === key) ?? null;
+    }
+    // Everything there is to start. A shortcut to what is listed already, by file name, name or command, is left out.
+    readonly property var everything: {
+        const list = [...DesktopEntries.applications.values].filter(e => !e.noDisplay);
+        const taken = new Set();
+        const marks = e => ["id " + e.id.toLowerCase(), "name " + e.name.toLowerCase(), "exec " + e.execString];
+        for (const e of list) marks(e).forEach(m => taken.add(m));
+        for (const s of shortcuts) {
+            if (marks(s).some(m => taken.has(m))) continue;
+            marks(s).forEach(m => taken.add(m));
+            list.push(s);
+        }
+        return list;
+    }
+
     function icon(name) {
-        const entry = DesktopEntries.heuristicLookup(name);
+        const entry = lookup(name);
         return picture(entry?.icon ?? name, "application-x-executable");
     }
 
@@ -37,7 +78,7 @@ Singleton {
         if (!entry) return null;
         const names = [entry.id, entry.startupClass].filter(n => n).map(n => n.toLowerCase());
         return pins.find(p => names.includes(p.class.toLowerCase()) || names.includes(p.id.toLowerCase())
-            || DesktopEntries.heuristicLookup(p.id)?.id === entry.id) ?? null;
+            || lookup(p.id)?.id === entry.id) ?? null;
     }
     function toggleEntry(entry) {
         const found = pinOf(entry);
@@ -58,7 +99,7 @@ Singleton {
             let app = byClass[key];
             if (!app) {
                 // A pin made from the application list may not know the class its windows use.
-                const id = DesktopEntries.heuristicLookup(c.class)?.id;
+                const id = lookup(c.class)?.id;
                 app = id ? apps.find(a => a.id === id) : undefined;
                 if (app) { byClass[key] = app; app.cls = c.class; }
             }
@@ -94,7 +135,7 @@ Singleton {
     function launch(app) {
         if (app.windows.length === 0) {
             if (app.tray && !app.tray.onlyMenu) app.tray.activate();
-            else start(DesktopEntries.heuristicLookup(app.id));
+            else start(lookup(app.id));
             return;
         }
         // Repeated clicks cycle through an app's windows.

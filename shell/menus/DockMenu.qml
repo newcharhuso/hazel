@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.core
 import qs.widgets
 
@@ -9,7 +8,7 @@ Menu {
     readonly property string cls: bar.menuArg ?? ""
     // Looked up as the dock changes: windows open and close while this is up.
     readonly property var app: Apps.model.apps.find(a => a.cls.toLowerCase() === cls.toLowerCase()) ?? null
-    readonly property var entry: DesktopEntries.heuristicLookup(app?.id ?? cls)
+    readonly property var entry: Apps.lookup(app?.id ?? cls)
     readonly property var windows: (app?.windows ?? []).map(address => Compositor.clients.find(c => c.address === address)).filter(c => c)
     readonly property bool pinned: Apps.pinned(cls)
     title: rows.trail.length ? rows.trail[rows.trail.length - 1].text : entry?.name || app?.tray?.title || cls

@@ -49,9 +49,17 @@ Menu {
     Component.onCompleted: { fresh(); field.forceActiveFocus(); }
     Timer { id: grace; interval: 700; onTriggered: menu.live = true }
 
+    // The folder as the engine needs it: it is given on as it is, and a "~" or a name without a leading slash
+    // would become a folder of that name in the home folder.
+    function chosenDir() {
+        const typed = Config.path(field.text.trim());
+        if (!typed) return item.dir;
+        return (typed.startsWith("/") ? typed : Config.home + "/" + typed).replace(/(.)\/+$/, "$1");
+    }
+
     function approve() {
         if (!ready) return;
-        const args = { gid: gid, dir: field.text.trim() || item.dir };
+        const args = { gid: gid, dir: chosenDir() };
         if (files.length && chosen.length < files.length) args.select = chosen.map(f => f.index).join(",");
         busy = true;
         Downloads.command("approve", args, () => { menu.busy = false; if (!menu.item) menu.bar.close(); });

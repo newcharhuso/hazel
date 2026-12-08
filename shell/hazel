@@ -1,6 +1,7 @@
 #!/bin/sh
 # Starts and drives the Quickshell sidebar.
 #   shell/hazel                     the sidebar on every monitor
+#   shell/hazel restart             stop the running sidebar and start it afresh
 #   shell/hazel try [monitor]       a first look: the sidebar alone, on one monitor, until Ctrl+C
 #   shell/hazel preview <monitor>   beside another sidebar, on one monitor
 #   shell/hazel menu <kind>         open or close a menu in the running sidebar
@@ -40,6 +41,14 @@ case $1 in
         fi
         exit ;;
     menu) exec quickshell ipc -p "$qml" call hazel menu "$2" ;;
+    restart)
+        # Every instance, then on to the ordinary start below.
+        tries=0
+        while [ $tries -lt 20 ] && quickshell kill -p "$qml" >/dev/null 2>&1; do
+            tries=$((tries + 1))
+            sleep 0.2
+        done
+        set -- ;;
     dnd | caffeine | night) exec quickshell ipc -p "$qml" call hazel "$1" ;;
 esac
 

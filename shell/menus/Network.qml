@@ -32,6 +32,8 @@ Menu {
     }
 
     Mullvad { width: parent.width; visible: Vpn.installed }
+    OtherVpns { width: parent.width; visible: Tunnels.others.length > 0 || Tunnels.canAdd }
+    Rectangle { width: parent.width; height: 1; color: Theme.line; visible: Tunnels.installed || Tunnels.canAdd }
     Repeater {
         model: menu.devices.filter(d => d.type !== DeviceType.Wifi && d.connected)
         Entry {

@@ -163,13 +163,13 @@ Menu {
                     onClicked: menu.adapter.enabled = !menu.adapter.enabled
                 }
                 Quick {
-                    visible: Vpn.installed
-                    code: Vpn.connected ? 0xEB22 : 0xECF8
+                    visible: Tunnels.installed
+                    code: Tunnels.connected ? 0xEB22 : 0xECF8
                     title: "VPN"
-                    on: Vpn.connected
-                    detail: Vpn.connected ? Vpn.location?.city ?? "Connected" : Vpn.busy ? "Working…" : Vpn.state === "unknown" ? "No answer" : "Not protected"
+                    on: Tunnels.connected
+                    detail: Tunnels.connected ? Tunnels.place : Tunnels.signIn?.ask !== undefined ? "Needs sign-in" : Tunnels.busy ? "Working…" : Tunnels.error ? "Refused" : Vpn.installed && Vpn.state === "unknown" ? "No answer" : Vpn.installed ? "Not protected" : "Off"
                     more: "network"
-                    onClicked: Vpn.toggle()
+                    onClicked: Tunnels.toggle()
                 }
                 Quick {
                     code: on ? 0xECE9 : 0xEA35

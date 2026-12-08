@@ -15,6 +15,9 @@ Singleton {
     property alias docked: saved.docked // programs pinned from the dock, as { id, class }
     property alias undocked: saved.undocked // classes of the config's pins that were unpinned there
     property alias launches: saved.launches // desktop id to how often it was started
+    property alias spot: saved.spot // where the automatic weather last found the connection
+    property alias widgets: saved.widgets // on the desktop, see Desk
+    property alias vpn: saved.vpn // the VPN last connected from here, besides Mullvad
     property alias autoProfile: saved.autoProfile // switch power profiles with the charger
     property alias calendarCombine: saved.calendarCombine // show same title and time as one, rooms together
     property alias calendarWeekStart: saved.calendarWeekStart // a day's name; empty: as the config or locale says
@@ -53,6 +56,9 @@ Singleton {
             property var idle: ({})
             property var pins: []
             property var launches: ({})
+            property var spot: null
+            property string vpn: ""
+            property var widgets: []
             property var docked: []
             property var undocked: []
             property string powerSource: ""

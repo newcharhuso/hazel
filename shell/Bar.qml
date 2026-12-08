@@ -108,6 +108,9 @@ PanelWindow {
         geometry.update();
         geometry.settle();
         opening.restart();
+        // A grab held from the menu before is dropped by the compositor when this one changes the keyboard mode (the
+        // download prompt takes it whole), and that would close the new menu: let go, and take it again.
+        grab.active = false;
         if (kind !== "auth") grabbing.restart();
     }
     function show(kind) { if (menuKind !== kind) openKind(kind); }
@@ -346,7 +349,7 @@ PanelWindow {
         Placed { id: calendarAt; stacks: stacks; name: "calendar"; MiniCalendar { id: month; bar: bar; visible: ambient.monthFits } }
         Placed {
             id: weatherAt; stacks: stacks; name: "weather"
-            Weather { id: weather; bar: bar; visible: shown && ambient.room >= ambient.taken + 80; forecast: ambient.room >= ambient.taken + 150 }
+            Weather { id: weather; bar: bar; visible: shown && ambient.room >= ambient.taken + 80; forecast: ambient.room >= ambient.taken + 170 }
         }
         Placed { id: loadAt; stacks: stacks; name: "load"; Load { id: load; bar: bar; visible: ambient.loadFits } }
     }

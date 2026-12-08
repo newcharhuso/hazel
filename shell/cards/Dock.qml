@@ -81,11 +81,11 @@ Card {
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                         cursorShape: Qt.PointingHandCursor
-                        onContainsMouseChanged: card.bar.hint(containsMouse ? cell : null, cell.adds ? ["Add an app"] : cell.app ? [cell.app.tray?.title || DesktopEntries.heuristicLookup(cell.app.id)?.name || cell.app.id] : [])
+                        onContainsMouseChanged: card.bar.hint(containsMouse ? cell : null, cell.adds ? ["Add an app"] : cell.app ? [cell.app.tray?.title || Apps.lookup(cell.app.id)?.name || cell.app.id] : [])
                         onClicked: event => {
                             if (cell.adds) { card.bar.open("dockadd", cell, null); return; }
                             if (event.button === Qt.RightButton) card.bar.open("dock", cell, cell.app.cls);
-                            else if (event.button === Qt.MiddleButton) Apps.start(DesktopEntries.heuristicLookup(cell.app.id));
+                            else if (event.button === Qt.MiddleButton) Apps.start(Apps.lookup(cell.app.id));
                             else Apps.launch(cell.app);
                         }
                     }

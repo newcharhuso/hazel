@@ -7,6 +7,7 @@ Rectangle {
 
     property string hint: ""
     property alias text: input.text // as it is being typed
+    property bool secret: false // a password: hidden, and spaces count
     signal entered(string text)
     signal abandoned
     function grab() { input.forceActiveFocus(); }
@@ -24,7 +25,8 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         color: Theme.ink; font.family: Theme.font; font.pixelSize: 12
         clip: true
-        onAccepted: if (text.trim()) { field.entered(text.trim()); text = ""; }
+        echoMode: field.secret ? TextInput.Password : TextInput.Normal
+        onAccepted: { const given = field.secret ? text : text.trim(); if (given) { field.entered(given); text = ""; } }
         Keys.onEscapePressed: { text = ""; focus = false; field.abandoned(); }
         Label { width: parent.width; visible: input.text === ""; text: field.hint; font.pixelSize: 12; color: Theme.faded }
     }

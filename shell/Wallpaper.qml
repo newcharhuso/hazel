@@ -8,7 +8,7 @@ PanelWindow {
     id: root
 
     required property string output
-    signal asked // right click on the desktop
+    signal asked(real x, real y) // right click on the desktop
     readonly property string path: Config.path(Store.wallpapers[output] ?? Store.wallpapers["*"] ?? Config.values.wallpaper ?? "")
 
     anchors { top: true; bottom: true; left: true; right: true }
@@ -40,5 +40,5 @@ PanelWindow {
     onPathChanged: change()
     onWidthChanged: if (shown.source.toString() === "") change()
 
-    MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onClicked: root.asked() }
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onClicked: mouse => root.asked(mouse.x, mouse.y) }
 }

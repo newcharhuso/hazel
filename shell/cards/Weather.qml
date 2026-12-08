@@ -9,7 +9,11 @@ Card {
     readonly property var info: Sky.now
     readonly property bool shown: info !== null
     padding: 10
+    Component.onCompleted: bar.register("weather", card)
+    // A click anywhere on it gives the weather in full.
+    MouseArea { width: parent.width; height: shownColumn.height; cursorShape: Qt.PointingHandCursor; onClicked: card.bar.open("weather", card, null) }
     Column {
+        id: shownColumn
         width: parent.width
         spacing: 6
         Row {
@@ -17,6 +21,13 @@ Card {
             spacing: 12
             Glyph { anchors.verticalCenter: parent.verticalCenter; code: card.info ? Icons.glyph(card.info.current.weather_code, card.info.current.is_day) : 32; size: 30 }
             Label { anchors.verticalCenter: parent.verticalCenter; text: card.info ? Math.round(card.info.current.temperature_c) + "°" : ""; font.pixelSize: 27 }
+        }
+        Label {
+            visible: card.forecast
+            width: parent.width - 20; x: 10; horizontalAlignment: Text.AlignHCenter
+            text: !card.info ? "" : Icons.words(card.info.current.weather_code)
+                + (card.info.current.feels_c === undefined ? "" : " · feels " + Math.round(card.info.current.feels_c) + "°")
+            font.pixelSize: 11
         }
         Label { width: parent.width - 20; x: 10; horizontalAlignment: Text.AlignHCenter; text: card.info?.location_name ?? ""; font.pixelSize: 11; color: Theme.faded }
         Row {

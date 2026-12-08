@@ -109,12 +109,49 @@ blink purple in a wave from the centre, twice, and the password entered next doe
 Behaviour or in the config file. `Esc`, the same button again or half a minute untouched takes the choice back. The
 computer's own power button and the unlocked session menu are not affected.
 
+The place is set in the settings menu under Time & places, or from the pin in the forecast: a city searched for
+and picked, or Automatic (`"weather": { "auto": true }`), which asks geojs.io where your internet address is, only
+while chosen, and keeps the last place while a VPN is up. Precise (`{ "precise": true }`) asks the system's location
+service (the `geoclue` and `python-gobject` packages), which places the computer by the Wi-Fi networks around it,
+sent to BeaconDB; the service is held only while it checks, unless "Keep the location service on" (`"keepOn": true`)
+is set. The position is rounded to about a kilometre before it goes to Open-Meteo and, for the district's name, to
+OpenStreetMap.
+
+Click the weather card (or `shell/hazel menu weather`) for the forecast in full: what it feels like, wind,
+humidity, sunrise and sunset, the next 24 hours and the week, with the chance of rain. It says when it was last
+updated, and when that failed.
+
+Right click the desktop to add a widget or change the wallpaper. A **table** widget shows a `.csv`, `.tsv` or Excel
+(`.xlsx`, `.xlsm`) file you pick: drag its title bar to move it, its right edge, bottom edge or any corner to resize it; the wheel scrolls,
+`Shift`+wheel scrolls sideways, `Ctrl`+wheel or the buttons zoom. The first row is taken as the headings, the file is
+read again when it changes, and very large files are shown only in part, which the title says. Widgets stay where you
+left them, under your windows; the cross removes one without touching the file.
+Their blur comes from a layer rule in `hypr/hazel-shell.lua`.
+
+Boolean cells are tickboxes: a click on the box ticks or unticks it and saves. In a CSV file those are the cells that
+read exactly `TRUE` or `FALSE`; in an Excel file only true boolean cells, and a formula's answer cannot be clicked.
+
+Double click a cell to edit it (`Enter` saves, `Tab` saves and goes on, `Esc` leaves it as it was); right click for
+inserting and deleting rows and columns. A change is saved to the file at once, rewriting only the rows it touches,
+and the undo button takes changes back until you log out. It is refused, with the reason shown, if the file was
+changed elsewhere meanwhile, is read only or larger than 20 MB, or the cell holds several lines. In a CSV file,
+formulas are plain text.
+
+Excel files have tabs for their sheets and show formulas' results; editing a formula cell edits the formula, and
+typing `TRUE`, `FALSE`, a number or `=…` stores it as such. Only the edited cell is rewritten, so formatting is left
+as it was (though not shown here). Where there are formulas, LibreOffice calculates a temporary copy, with no network
+and macros off, and the results are put back into your file; without it, the change is saved and you are told the
+formulas were not recalculated. Rows and columns are added or removed in a spreadsheet program, and cells whose
+formula is shared with others are edited there too.
+
 The battery menu can limit charging where the hardware offers a long-life mode or a charge threshold;
 changing it asks for your password.
 
 The launcher shows pinned applications first, then the rest by how often you start them, from the launcher or the
 dock. Settings, under Behaviour, can order them by name instead (`"launcherSort": "name"`), leave pinned ones in
 their place (`"launcherPins": false`) and start the counting afresh. Right click, or `Ctrl+P`, pins and unpins.
+Shortcuts on the desktop are listed too, if they are executable and not the same file name, name or command as an
+application already there.
 
 On monitors at about 100% scale the shell draws at twice the size and shrinks the result, which smooths
 small text and icons; `"supersample": false` turns that off.
@@ -123,9 +160,20 @@ CPU boost needs a small root service, in `system/ppd-noboost/` (`pkexec sh syste
 It keeps boost off per core while power profiles stay switchable, which on `amd_pstate` requires the
 system-wide boost switch to stay on; the service puts it back if something turns it off.
 
-Where the `mullvad` command exists, the network menu also shows the VPN: connect, disconnect, reconnect,
-choose a country or city, connect at startup and block traffic without it. A shield on the network button
-shows its state, so the Mullvad window isn't needed.
+Where the `mullvad` command exists, the network menu also shows it as a card that opens when clicked: connect,
+disconnect, reconnect, choose a country or city, connect at startup and block traffic without it. A shield on the
+network button shows its state, so the Mullvad window isn't needed.
+
+Other VPNs get a row each there, to connect and disconnect: the VPN and WireGuard connections of NetworkManager
+(OpenVPN, WireGuard, OpenConnect and anything else it has a plugin for), Tailscale, Cloudflare WARP, NordVPN and
+Private Internet Access. A password must already be saved with the connection, and Tailscale needs you set as its
+operator (`sudo tailscale set --operator=$USER`). Tunnels only `wg-quick` or a program's own window can start are
+not listed. WARP first shows an "Accept terms" button, which accepts Cloudflare's terms and registers the computer.
+The control center's VPN button takes down what is up, or connects the one last used. "Add a VPN" takes a WireGuard
+or OpenVPN file (added switched off), or, with NetworkManager's OpenConnect plugin, the address of a work or
+university server; connecting that one asks the server's questions (group, name, password, one-time code) in its
+row. Nothing typed there is saved. Servers that sign in through a web page or with a certificate are not supported.
+The bin on a NetworkManager row removes the connection.
 
 Brightness uses the backlight of a built-in panel (`brightnessctl`) and DDC/CI on external monitors
 (`ddcutil`, optional, with the `i2c-dev` module loaded and access to `/dev/i2c-*`); a screen with neither is

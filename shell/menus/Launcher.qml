@@ -9,14 +9,14 @@ import qs.widgets
 Menu {
     id: menu
     property bool adding: false
-    Component.onCompleted: adding = bar.menuKind === "dockadd"
+    Component.onCompleted: { adding = bar.menuKind === "dockadd"; Apps.refresh(); }
     title: adding ? "Add to the dock" : "Apps"
     menuWidth: 460
     implicitHeight: 540
     readonly property int columns: 5
     property int selected: 0
     readonly property string query: field.text.trim().toLowerCase()
-    readonly property var all: [...DesktopEntries.applications.values].filter(e => !e.noDisplay)
+    readonly property var all: Apps.everything
     // "launcherSort": "name" instead of by use; "launcherPins": false leaves pinned applications in their place.
     readonly property bool byName: Config.values.launcherSort === "name"
     readonly property bool pinsFirst: Config.values.launcherPins !== false

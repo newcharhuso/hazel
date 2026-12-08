@@ -29,6 +29,9 @@ if file then
     end
 end
 
+-- The compositor's blur behind the desktop widgets. Their surfaces cover the screen, so only what is painted counts.
+hl.layer_rule({ name = "hazel-widgets-blur", match = { namespace = "^hazel-(widget|desktop-menu)$" }, blur = true, ignore_alpha = 0.15 })
+
 local function menu(kind) return hl.dsp.exec_cmd(hazel .. " menu " .. kind) end
 hl.bind(mainMod .. " + R", menu("launcher"))
 hl.bind("SUPER_L", menu("launcher"), { release = true })
@@ -36,6 +39,7 @@ hl.bind(mainMod .. " + D", menu("control"))
 hl.bind(mainMod .. " + escape", menu("session"))
 hl.bind(mainMod .. " + V", menu("clipboard"))
 hl.bind(mainMod .. " + W", menu("wallpaper"))
+hl.bind(mainMod .. " + ALT + B", hl.dsp.exec_cmd(hazel .. " restart"))
 hl.bind(mainMod .. " + 0", hl.dsp.exec_cmd(hazel .. " boost"))
 
 hl.on("hyprland.start", function()

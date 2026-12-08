@@ -15,7 +15,7 @@ ShellRoot {
     readonly property string only: Quickshell.env("HAZEL_PREVIEW") || Quickshell.env("HAZEL_MONITOR") || ""
     readonly property var screens: Quickshell.screens.filter(s => only === "" || s.name === only)
     // Singletons wake when first used; these have work to do from the start.
-    readonly property var services: [Idle.active, Notices.unread, Sky.now, Store.dnd, Downloads.snap, Permission.flow, Vpn.state, Displays.tinting, Power.automatic, Cover.url, Calendars.revision]
+    readonly property var services: [Idle.active, Notices.unread, Sky.now, Store.dnd, Downloads.snap, Permission.flow, Vpn.state, Tunnels.installed, Displays.tinting, Power.automatic, Cover.url, Calendars.revision, Thumbs.files]
 
     function focusedBar() {
         const focused = Hyprland.focusedMonitor?.name;
@@ -57,7 +57,26 @@ ShellRoot {
             required property var modelData
             screen: modelData
             output: modelData.name
-            onAsked: bars.instances.find(b => b.screen === modelData)?.openKind("wallpaper")
+            onAsked: (x, y) => { desktop.screen = modelData; desktop.at = Qt.point(x, y); desktop.active = true; }
+        }
+    }
+    // The desktop's right-click menu, and the widgets added from it (see core/Desk).
+    LazyLoader {
+        id: desktop
+        property var screen: null
+        property point at
+        DeskMenu {
+            screen: desktop.screen
+            at: desktop.at
+            onWallpaper: bars.instances.find(b => b.screen === desktop.screen)?.openKind("wallpaper")
+            onDone: desktop.active = false
+        }
+    }
+    Variants {
+        model: Config.standalone ? Desk.ids : []
+        delegate: DeskWindow {
+            required property string modelData
+            uid: modelData
         }
     }
     LazyLoader { active: Config.standalone; Popups {} }

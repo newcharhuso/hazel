@@ -10,6 +10,7 @@ Rectangle {
     property string title: ""
     property string detail: ""
     property bool selected: false
+    property bool clickable: true // false: only its buttons do anything
     property color mark: "transparent" // a coloured edge, to tell kinds of rows apart
     default property alias actions: trailing.data
     signal clicked
@@ -22,7 +23,7 @@ Rectangle {
     border.color: Theme.alpha(Theme.ink, selected ? 0.3 : 0.08)
 
     Rectangle { visible: root.mark.a > 0; x: 4; anchors.verticalCenter: parent.verticalCenter; width: 3; height: parent.height - 16; radius: 1.5; color: root.mark }
-    MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.clicked() }
+    MouseArea { id: mouse; anchors.fill: parent; enabled: root.clickable; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.clicked() }
     Glyph { id: glyph; x: 10; anchors.verticalCenter: parent.verticalCenter; visible: root.code > 0; code: Math.max(root.code, 32); size: 16 }
     Image { x: 9; anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; sourceSize: Qt.size(40, 40); source: root.icon; visible: root.icon !== "" }
     Column {

@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Load, temperatures, and who is listening or watching.
+// Load, temperatures, power drawn, and who is listening or watching.
 Singleton {
     id: root
 
@@ -22,7 +22,7 @@ Singleton {
     Process {
         id: finding
         running: true
-        command: ["sh", "-c", "for c in /sys/class/drm/card[0-9]*; do case $c in *-*) continue;; esac; [ \"$(cat $c/device/vendor)\" = 0x10de ] && echo nv $c/device/power/runtime_status; [ -r $c/device/gpu_busy_percent ] && echo busy $c/device/gpu_busy_percent; done; for h in /sys/class/hwmon/hwmon*; do case $(cat $h/name) in k10temp|coretemp) echo cpu $h/temp1_input;; amdgpu|i915) echo gpu $h/temp1_input;; esac; done"]
+        command: ["sh", "-c", "for c in /sys/class/drm/card[0-9]*; do case $c in *-*) continue;; esac; [ \"$(cat $c/device/vendor)\" = 0x10de ] && echo nv $c/device/power/runtime_status; [ -r $c/device/gpu_busy_percent ] && echo busy $c/device/gpu_busy_percent; done; for h in /sys/class/hwmon/hwmon*; do case $(cat $h/name) in k10temp|coretemp) echo cpu $h/temp1_input;; amdgpu|i915) echo gpu $h/temp1_input;; esac; [ \"$(cat $h/name)\" = amdgpu ] && ! grep -qs vddnb $h/in1_label && for p in $h/power1_average $h/power1_input; do [ -r $p ] && { echo draw $p; break; }; done; done; for r in /sys/class/powercap/intel-rapl:*; do case $r in *:*:*) continue;; esac; [ -r $r/energy_uj ] && grep -qs package $r/name && { echo energy $r/energy_uj; break; }; done"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const found = {};
@@ -42,6 +42,10 @@ Singleton {
     Reading { id: graphicsHeat; path: root.sources.gpu ?? "" }
     Reading { id: graphicsBusy; path: root.sources.busy ?? "" }
     Reading { id: nvidiaState; path: root.sources.nv ?? "" }
+    // The processor keeps count of energy used; its power is how fast that rises. Many systems let only root read it.
+    Reading { id: processorEnergy; path: root.sources.energy ?? "" }
+    Reading { id: graphicsDraw; path: root.sources.draw ?? "" }
+    property var counted: null
     function read(file) {
         if (!file.path.toString()) return "";
         file.reload();
@@ -59,6 +63,14 @@ Singleton {
         const table = read(memoryUse);
         const amount = name => Number(table.match(new RegExp("^" + name + ":\\s+(\\d+)", "m"))?.[1] ?? 0);
         if (amount("MemTotal")) out.ram = 100 * (1 - amount("MemAvailable") / amount("MemTotal"));
+        const energy = Number(read(processorEnergy)), now = Date.now(), draw = Number(read(graphicsDraw));
+        if (energy) {
+            // Not over a pause, nor when the counter has started again.
+            if (counted && now - counted.when > 500 && now - counted.when < 6000 && energy >= counted.energy)
+                out.cpuWatts = (energy - counted.energy) / (now - counted.when) / 1000;
+            counted = { energy: energy, when: now };
+        }
+        if (draw) out.gpuWatts = draw / 1000000;
         const cpuHeat = read(processorHeat), gpuHeat = read(graphicsHeat), busy = read(graphicsBusy), card = read(nvidiaState);
         if (cpuHeat) out.cpuTemp = Number(cpuHeat) / 1000;
         if (gpuHeat) out.gpuTemp = Number(gpuHeat) / 1000;
@@ -68,7 +80,7 @@ Singleton {
         // An NVIDIA card alone is the machine's graphics card and is always shown. Beside another
         // one it is only asked while awake, since asking a sleeping card wakes it.
         nvidiaQuery.alone = card !== "" && !sources.busy && !sources.gpu;
-        if (nvidiaQuery.alone && nvidia) { out.gpu = nvidia.usage; out.gpuTemp = nvidia.temp; }
+        if (nvidiaQuery.alone && nvidia) { out.gpu = nvidia.usage; out.gpuTemp = nvidia.temp; out.gpuWatts = nvidia.watts; }
         stats = out;
         if (card === "" || card === "suspended" || card === "suspending") {
             nvidia = null;
@@ -81,15 +93,16 @@ Singleton {
         property bool alone: false
         property int idle: 0 // samples in a row with nothing using the card
         property double rest: 0 // not asked before this, so that an unused card can go to sleep
-        command: ["timeout", "3", "nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used", "--format=csv,noheader,nounits"]
+        command: ["timeout", "3", "nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,power.draw", "--format=csv,noheader,nounits"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const v = text.split("\n")[0].split(",").map(Number);
-                if (v.length < 3 || v.some(isNaN)) { root.nvidia = null; nvidiaQuery.rest = Date.now() + 30000; return; }
+                // Some cards do not report their power.
+                if (v.length < 4 || v.slice(0, 3).some(isNaN)) { root.nvidia = null; nvidiaQuery.rest = Date.now() + 30000; return; }
                 // Busy, or holding more video memory than the idle driver does.
                 if (nvidiaQuery.alone || v[0] > 0 || v[2] > 64) {
                     nvidiaQuery.idle = 0;
-                    root.nvidia = { usage: v[0], temp: v[1] };
+                    root.nvidia = { usage: v[0], temp: v[1], watts: isNaN(v[3]) ? undefined : v[3] };
                 } else if (++nvidiaQuery.idle >= 2 || !root.nvidia) {
                     nvidiaQuery.idle = 0;
                     nvidiaQuery.rest = Date.now() + 30000;

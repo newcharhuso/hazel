@@ -32,6 +32,9 @@ import sys
 import tempfile
 import termios
 
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import choose  # noqa: E402
+
 # Left once the user has accepted Cloudflare's terms here; only then is warp-cli told so.
 ACCEPTED = (os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")) + "/hazel/warp-terms-accepted"
 os.environ["PATH"] = os.path.expanduser("~/.local/bin") + ":" + os.environ.get("PATH", "/usr/bin")
@@ -64,21 +67,15 @@ def can_sign_in():
 
 
 def pick():
-    """A file chosen by the user, "" if they thought better of it, None without a file picker."""
-    if shutil.which("kdialog"):
-        argv = ["kdialog", "--getopenfilename", os.path.expanduser("~"), "*.conf *.ovpn|WireGuard or OpenVPN files"]
-    elif shutil.which("zenity"):
-        argv = ["zenity", "--file-selection", "--file-filter=WireGuard or OpenVPN files | *.conf *.ovpn"]
-    else:
-        return None
-    done = subprocess.run(argv, capture_output=True, text=True)
-    return done.stdout.strip() if done.returncode == 0 else ""
+    """A file chosen by the user, "" if they thought better of it, None without a file chooser."""
+    found = choose.files("Add a VPN file", [("WireGuard or OpenVPN files", "*.conf *.ovpn")])
+    return None if found is None else found[0] if found else ""
 
 
 def bring():
     path = pick()
     if path is None:
-        return "Picking a file needs zenity or kdialog"
+        return "No file chooser: set up a desktop portal, or install zenity or kdialog"
     if not path:
         return ""
     try:

@@ -15,7 +15,7 @@ MP4, 5 MB, with stand-in data).
 - A sidebar that is full on an empty workspace and folds to a narrow one when a window is tiled.
 - A control center, and menus for apps, network, Bluetooth, sound, displays, calendar, phone and more.
 - Notifications, wallpaper, idle handling and the password prompt for permissions.
-- Desktop widgets, added by right clicking the desktop: a table that shows and edits a CSV or Excel file, and sticky notes.
+- Desktop widgets, added by right clicking the desktop: a table that shows and edits a CSV or Excel file or a [Google Sheet](docs/details.md#google-sheets), and sticky notes.
 - A lock screen with a password field of rounded cells, and optional [boot screens](docs/boot.md) to match.
 
 ## Requirements
@@ -29,7 +29,7 @@ MP4, 5 MB, with stand-in data).
 | --- | --- |
 | Sidebar | `quickshell` `hyprland` `python` (3.11+) `libpulse` `networkmanager` `bluez` `bluez-utils` `upower` `power-profiles-daemon` `wl-clipboard` `libnotify` `ttf-jetbrains-mono-nerd` |
 | Lock screen | `qt6-base` `qt6-declarative` (6.12+) `wayland`; to build: `cmake` `ninja` `gcc` |
-| Optional | `brightnessctl` and `ddcutil` (brightness), `kdeconnect` (phone), `zenity` or `kdialog` (file pickers), `sshfs` (phone storage), `mullvad`, NetworkManager, `tailscale`, `warp-cli`, `nordvpn` or `piactl` (VPN), `geoclue` with `python-gobject` (precise weather location), LibreOffice (formulas in Excel table widgets), `vipsthumbnail`, ImageMagick or Pillow (a quick wallpaper picker), the Download Manager's `downloadsd` (downloads) |
+| Optional | `brightnessctl` and `ddcutil` (brightness), `kdeconnect` (phone), `python-gobject` with a file chooser portal, or `zenity` or `kdialog` (file pickers), `sshfs` (phone storage), `mullvad`, NetworkManager, `tailscale`, `warp-cli`, `nordvpn` or `piactl` (VPN), `geoclue` with `python-gobject` (precise weather location), LibreOffice (formulas in Excel table widgets), `openssl` (Google Sheets table widgets), `vipsthumbnail`, ImageMagick or Pillow (a quick wallpaper picker), the Download Manager's `downloadsd` (downloads) |
 
 ```sh
 sudo pacman -S --needed quickshell hyprland python libpulse networkmanager bluez bluez-utils upower \

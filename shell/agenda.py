@@ -29,6 +29,9 @@ import urllib.request
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import choose  # noqa: E402
+
 LIMIT = 20 * 1024 * 1024  # a larger file is not a calendar anyone typed
 BIRTHDAYS = re.compile(r"birthday|geburtstag|do\u011fum ?g\u00fcn", re.I)
 STEPS = 6000              # repetitions looked at for one event
@@ -421,12 +424,9 @@ def tell(message):
 
 
 def bring(folder):
-    if shutil.which("kdialog"):
-        argv = ["kdialog", "--getopenfilename", os.path.expanduser("~"), "*.ics|Calendar files", "--multiple", "--separate-output"]
-    else:
-        argv = ["zenity", "--file-selection", "--multiple", "--separator=\n", "--file-filter=Calendar files | *.ics"]
-    done = subprocess.run(argv, capture_output=True, text=True)
-    picked = [p for p in done.stdout.splitlines() if p] if done.returncode == 0 else []
+    picked = choose.files("Import calendar files", [("Calendar files", "*.ics")], multiple=True)
+    if picked is None:
+        tell("No file chooser: set up a desktop portal, or install zenity or kdialog")
     if not picked:
         return 0
     os.makedirs(folder, mode=0o700, exist_ok=True)

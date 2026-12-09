@@ -147,7 +147,7 @@ Column {
     }
     Process {
         id: listing
-        command: ["sh", "-c", 'command -v kdialog zenity >/dev/null && echo dialog; ls -1 -- "$1" 2>/dev/null', "sh", root.kept]
+        command: ["sh", "-c", 'python3 "$2" && echo dialog; ls -1 -- "$1" 2>/dev/null', "sh", root.kept, Quickshell.shellDir + "/choose.py"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = text.split("\n").filter(l => l);
@@ -274,7 +274,7 @@ Column {
                             wrapMode: Text.Wrap; font.pixelSize: 11
                             color: root.unread.length ? Theme.error : Theme.faded
                             text: root.unread.length ? "Could not read " + root.unread.join(", ")
-                                : root.loaded && root.files === 0 && !root.dialog ? "To import calendar files here, install kdialog or zenity." : ""
+                                : root.loaded && root.files === 0 && !root.dialog ? "To import calendar files here, set up a desktop portal or install zenity or kdialog." : ""
                         }
                 }
 

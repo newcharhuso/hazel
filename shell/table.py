@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""CSV and Excel files for the desktop's table widget.
+"""CSV and Excel files for the desktop's table widget; Google Sheets go through here too, as "gsheet:ID" (gsheet.py).
 
-    table.py pick [md]   ask for a table, or a Markdown note: prints {"file": "…"}, {"file": ""} if none was chosen, or {"error": …}
+    table.py pick [md|json]
+                         ask for a table, a Markdown note or a key file: prints {"file": "…"}, {"file": ""} if none was chosen, or {"error": …}
     table.py read FILE [SHEET]
                          prints {"columns", "rows", "chars", "numeric", "ticks", "more", "locked", "undo"} or {"error": …};
                          "ticks" {"row,column": true|false} are the cells shown as tickboxes: the boolean ones
@@ -23,14 +24,14 @@ import io
 import json
 import os
 import re
-import shutil
 import stat
-import subprocess
 import sys
 import tempfile
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import choose  # noqa: E402
+import gsheet  # noqa: E402
 import xlsx  # noqa: E402
 
 BYTES = 20 << 20
@@ -42,15 +43,11 @@ UNDOS = 20
 
 
 def pick(kind="table"):
-    label, patterns = ("Notes", "*.md *.markdown *.txt") if kind == "md" else ("Tables", "*.csv *.tsv *.xlsx *.xlsm")
-    if shutil.which("kdialog"):
-        argv = ["kdialog", "--getopenfilename", os.path.expanduser("~"), f"{patterns}|{label}"]
-    elif shutil.which("zenity"):
-        argv = ["zenity", "--file-selection", f"--file-filter={label} | {patterns} {patterns.upper()}", "--file-filter=All files | *"]
-    else:
-        return {"error": "Picking a file needs zenity or kdialog."}
-    done = subprocess.run(argv, capture_output=True, text=True)
-    return {"file": done.stdout.rstrip("\n") if done.returncode == 0 else ""}
+    wanted = {"md": ("Notes", "*.md *.markdown *.txt"), "json": ("Key files", "*.json")}.get(kind, ("Tables", "*.csv *.tsv *.xlsx *.xlsm"))
+    found = choose.files("Choose a file", [wanted])
+    if found is None:
+        return {"error": "No file chooser: set up a desktop portal, or install zenity or kdialog."}
+    return {"file": found[0] if found else ""}
 
 
 def separator(text, name):
@@ -257,7 +254,31 @@ def apply(path, change):
         remember(path, data, after)
 
 
+def remote(path):
+    return path.startswith("gsheet:")
+
+
+def google(path, sheet, change=None):
+    """What read() and edit() do, for a Google Sheet."""
+    ident = path[len("gsheet:"):]
+    if not re.fullmatch(r"[\w-]+", ident):
+        return {"error": "That is not a Google Sheet."}
+    try:
+        if change:
+            gsheet.change(ident, change, shown)
+        name, rows, formulas, ticks, sheets, sheet, more, editable = gsheet.grid(ident, sheet, ROWS, COLUMNS)
+    except gsheet.Refused as why:
+        return {"error": str(why)}
+    except Exception:  # an answer that is not what was expected
+        return {"error": "Google's answer was not understood."}
+    rows = [[shown(cell) for cell in row] for row in rows]
+    return {**table(path, rows, more, "" if editable else "read only"), "book": True, "name": name, "sheets": sheets,
+            "sheet": sheet, "formulas": formulas, "ticks": ticks, "undo": bool(gsheet.history(ident)[1])}
+
+
 def edit(path, change):
+    if remote(path):
+        return google(path, change.get("sheet"), change)
     try:
         warning = apply(path, change)
     except Refused as why:
@@ -273,6 +294,8 @@ def edit(path, change):
 
 
 def read(path, sheet=None):
+    if remote(path):
+        return google(path, sheet)
     try:
         if not stat.S_ISREG(os.stat(path).st_mode):
             return {"error": "That is not a file."}
@@ -336,7 +359,7 @@ def table(path, rows, more, locked):
         chars.append(max([len(head[column])] + [len(value) for value in sample]))
         filled = [value for value in sample if value.strip()]
         numeric.append(bool(filled) and all(number.match(value) for value in filled))
-    locked = locked or ("" if os.access(path, os.W_OK) else "read only")
+    locked = locked or ("" if remote(path) or os.access(path, os.W_OK) else "read only")
     ticks = {f"{row},{column}": value == "TRUE" for row, line in enumerate(body)
              for column, value in enumerate(line) if value in ("TRUE", "FALSE")}
     return {"columns": head, "rows": body, "chars": chars, "numeric": numeric, "ticks": ticks, "more": more,
@@ -344,7 +367,7 @@ def table(path, rows, more, locked):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["pick"], ["pick", "md"]):
+    if sys.argv[1:] in (["pick"], ["pick", "md"], ["pick", "json"]):
         print(json.dumps(pick(*sys.argv[2:])))
     elif len(sys.argv) in (3, 4) and sys.argv[1] == "read":
         print(json.dumps(read(*sys.argv[2:])))

@@ -3,9 +3,11 @@ import Quickshell
 import Quickshell.Io
 import qs.core
 
-// A CSV or Excel file as a table on the desktop. Wheel scrolls, Shift+wheel scrolls sideways, Ctrl+wheel zooms; the file
-// is read again when it changes. A click on a row opens it to show all its text, another closes it. Booleans are tickboxes, ticked by a click. A double click edits a cell (Enter saves, Tab goes on, Esc leaves it), a right
-// click inserts and deletes rows and columns. The table shows a change only once the file holds it.
+// A CSV or Excel file, or a Google Sheet ("gsheet:ID"), as a table on the desktop. Wheel scrolls, Shift+wheel scrolls
+// sideways, Ctrl+wheel zooms; the file is read again when it changes. A click on a row opens it to show all its text,
+// another closes it. Booleans are tickboxes, ticked by a click. A double click edits a cell (Enter saves, Tab goes on,
+// Esc leaves it), a right click inserts and deletes rows and columns. The table shows a change only once the file holds
+// it.
 DeskFrame {
     id: card
 
@@ -24,7 +26,8 @@ DeskFrame {
     property string refused: "" // why the last change was not saved
     property var pending: ({}) // "row,column" of tickboxes waiting to be saved
 
-    title: file.slice(file.lastIndexOf("/") + 1)
+    readonly property bool remote: file.startsWith("gsheet:")
+    title: remote ? table?.name ?? "Google Sheet" : file.slice(file.lastIndexOf("/") + 1)
     note: !table ? "" : (table.more ? "first " + table.rows.length + " rows shown, the file is larger" : table.rows.length + (table.rows.length === 1 ? " row" : " rows"))
         + (table.locked ? " · " + table.locked : "") + (writer.running ? " · saving…" : "")
 
@@ -41,6 +44,7 @@ DeskFrame {
         IconButton { code: 0xEAF2; enabled: card.zoom > 0.6; onClicked: card.zoomBy(1 / 1.15) },
         IconButton { visible: card.width >= 380; label: Math.round(card.zoom * 100) + "%"; onClicked: card.zoomed(1) },
         IconButton { code: 0xEB0B; enabled: card.zoom < 2.5; onClicked: card.zoomBy(1.15) },
+        IconButton { visible: card.remote; code: 0xEB13; enabled: !reader.running; onClicked: card.load() },
         IconButton { code: 0xEAAD; onClicked: card.pickAnother() }
     ]
 
@@ -49,17 +53,24 @@ DeskFrame {
         if (!file) return;
         if (reader.running) { again.restart(); return; }
         reader.command = ["python3", Quickshell.shellDir + "/table.py", "read", file].concat(sheet ? [sheet] : []);
+        reader.asOf = writes;
         reader.running = true;
     }
     onFileChanged: { table = null; trouble = ""; refused = ""; cell = null; asked = null; changes = []; pending = ({}); opened = -1; across.contentX = 0; list.contentY = 0; again.restart(); }
     onSheetChanged: { cell = null; asked = null; opened = -1; across.contentX = 0; list.contentY = 0; again.restart(); }
     Component.onCompleted: load()
     Timer { id: again; interval: 300; onTriggered: card.load() }
-    FileView { path: card.file; preload: false; watchChanges: true; printErrors: false; onFileChanged: again.restart() }
+    FileView { path: card.remote ? "" : card.file; preload: false; watchChanges: true; printErrors: false; onFileChanged: again.restart() }
+    // Nothing tells of changes made in Google, so it is asked now and then.
+    Timer { interval: 30000; repeat: true; running: card.remote && card.cell === null && !writer.running; onTriggered: card.load() }
+    property int writes: 0
     Process {
         id: reader
+        property int asOf: 0
         stdout: StdioCollector {
             onStreamFinished: {
+                // Read before a change that has since been saved: it would show the old cell again.
+                if (reader.asOf !== card.writes) { again.restart(); return; }
                 let reply;
                 try { reply = JSON.parse(text); } catch (e) { reply = { error: "The file could not be read." }; }
                 card.trouble = reply.error ?? "";
@@ -86,6 +97,7 @@ DeskFrame {
     }
     function write() {
         if (writer.running || !changes.length) return;
+        writes++;
         writer.command = ["python3", Quickshell.shellDir + "/table.py", "edit", file];
         writer.running = true;
     }

@@ -9,10 +9,13 @@
 """
 import html
 import json
+import os
 import re
-import shutil
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import choose  # noqa: E402
 
 SERVICE = "org.kde.kdeconnect"
 DEVICE = "org.kde.kdeconnect.device"
@@ -95,17 +98,13 @@ def tell(message):
 
 
 def picked():
-    """Files chosen in whichever file dialog is installed."""
-    if shutil.which("kdialog"):
-        done = run("kdialog", "--getopenfilename", "--multiple", "--separate-output", timeout=None)
-    else:
-        done = run("zenity", "--file-selection", "--multiple", "--separator=\n", timeout=None)
-    return [line for line in done.stdout.splitlines() if line] if done.returncode == 0 else []
+    """Files chosen in the user's file chooser."""
+    return choose.files("Send to phone", multiple=True) or []
 
 
 def main(args):
     if not args:
-        print(json.dumps({"devices": devices(), "dialog": bool(shutil.which("kdialog") or shutil.which("zenity"))}))
+        print(json.dumps({"devices": devices(), "dialog": choose.available()}))
         return 0
     action, device, *rest = args
     if action == "send":

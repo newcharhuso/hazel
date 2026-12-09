@@ -52,6 +52,9 @@ config to use another agent instead.
 
 The load card shows memory, the processor and the graphics card. An NVIDIA card beside another one gets
 its own row only while something uses it; Hazel does not ask a sleeping card, so it is not woken.
+While a processor is at half load or more, the power it draws is shown in the line that names it (CPU, GPU or NVIDIA). Graphics built into the
+processor have no reading of their own: the processor's figure includes them. The processor's power comes from
+`/sys/class/powercap`, which many systems let only root read; it is then left out.
 
 The battery menu can switch to balanced when the charger is pulled and return to your previous profile
 when it is plugged in again (off unless you turn it on). Power saver is left as it is.
@@ -61,7 +64,7 @@ server, Hyprland's screen-capture notices and the camera devices, and brightness
 `udevadm`.
 
 The phone menu shows a KDE Connect device's battery and signal, rings or pings it, sends the clipboard,
-text, links and files (the file picker needs `kdialog` or `zenity`), opens its storage (`sshfs`) and
+text, links and files (through your [file chooser](#file-chooser)), opens its storage (`sshfs`) and
 messages, and lists its notifications, which can be cleared or answered. Each control appears only where
 the device offers it.
 
@@ -82,8 +85,8 @@ hover), as does the corner button on an application in the
 launcher (`Ctrl+D`). Right click a program in the dock for its windows (bring here, float, close), a new window, its desktop
 actions, pinning, and its tray menu; middle click opens a new window.
 
-The calendar shows events from iCalendar (`.ics`) files: import them from its header (the picker needs
-`kdialog` or `zenity`; copies are kept in `~/.local/share/hazel-calendars`), or list files and folders under
+The calendar shows events from iCalendar (`.ics`) files: import them from its header (with your
+[file chooser](#file-chooser); copies are kept in `~/.local/share/hazel-calendars`), or list files and folders under
 `"calendars"` in the config. These are not synced; import a newer export to update. The menu lists linked files with the folder they come from, and says when one is
 missing or unreadable.
 
@@ -190,6 +193,33 @@ only Python and a compositor with `wlr-gamma-control`; no other night light prog
 In the sidebar, click the moon to switch it on this screen and scroll to warm it; scroll on the sun for
 brightness. `shell/hazel night` toggles it everywhere. There is no night light schedule.
 
+## File chooser
+
+Where Hazel asks for a file, it asks the desktop's file chooser portal, so the chooser you set for `FileChooser` in
+`~/.config/xdg-desktop-portal/` is the one that opens (this needs `python-gobject`). Without a portal it uses `zenity`
+or `kdialog`.
+
+## Google Sheets
+
+A table widget can show a Google Sheet: right click the desktop, **Add widget**, **Google Sheet**. Hazel signs in as a
+*service account*, which has an email address of its own and sees only the sheets you share with it. Once, in
+[Google Cloud Console](https://console.cloud.google.com/) (free, no billing needed):
+
+1. Make a project, and under **APIs & Services → Library** enable the **Google Sheets API** and the **Google Drive API**.
+2. Under **IAM & Admin → Service Accounts**, create a service account. It needs no roles.
+3. Open it, **Keys → Add key → Create new key → JSON**, and choose the downloaded file in the widget.
+4. Delete the download. Hazel keeps its own copy in `~/.local/state/hazel/google-key.json`, readable only by you.
+
+Then **Share** a sheet with the address the widget shows, as *Editor* to change it or *Viewer* to only look, and click
+it in the widget (or, if it is not listed, press **Add from link** and paste its address from the browser). Ticking a box or editing a cell writes that one cell, as if typed into Sheets, leaving formatting and
+other formulas alone; undo puts the cell back. Changes made in Google show up within half a minute, or at once with the
+reload button. A change is refused if the cell no longer holds what you saw. Rows and columns are added in Google
+Sheets, and an Excel file kept in Drive has to be saved as a Google Sheet first. Some work or school accounts do not
+allow sharing outside the organisation.
+
+Whoever has the key can open whatever is shared with that address. If it may have leaked, delete the key in Google
+Cloud. **Remove key** in the widget only deletes Hazel's copy.
+
 ## Commands and themes
 
 Once installed:
@@ -210,6 +240,9 @@ developer mode and use "Load unpacked" on `palette/helium`.
 
 ## Privacy
 
+- The [Google Sheets](#google-sheets) key is in `~/.local/state/hazel/google-key.json`, readable only by you and not
+  encrypted. What a table widget shows of a sheet is fetched from Google and not saved, except the earlier value of a
+  cell you change, kept for undo until logout.
 - A followed calendar's address gives anyone who has it read access to that calendar. Hazel keeps it, with
   the fetched copy, in `~/.local/share/hazel-calendars/subscribed`, readable only by you and not encrypted.
   Copying it also puts it in the clipboard history; remove it there.

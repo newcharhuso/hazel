@@ -8,7 +8,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property var kinds: [{ kind: "table", label: "Table (CSV, Excel)", code: 0xEBA1 }, { kind: "note", label: "Sticky note", code: 0xEB6D }]
+    readonly property var kinds: [{ kind: "table", label: "Table (CSV, Excel)", code: 0xEBA1 }, { kind: "note", label: "Sticky note", code: 0xEB6D }, { kind: "gsheet", label: "Google Sheet", code: 0xEA76 }]
     // Only the ids, and only a new list when they change, so that moving one does not rebuild the windows.
     property var ids: []
     readonly property string listed: Store.widgets.map(w => w.id).join("\n")
@@ -32,6 +32,8 @@ Singleton {
     function add(kind, screen, x, y) {
         const base = { id: Date.now().toString(36), kind: kind, screen: screen, x: Math.round(x), y: Math.round(y), zoom: 1 };
         if (kind === "table") choose("table", file => put(Object.assign(base, { file: file, w: 560, h: 340 })));
+        // Chosen on the widget itself, which then becomes a table.
+        if (kind === "gsheet") put(Object.assign(base, { file: "", w: 360, h: 320 }));
         if (kind === "note" && !creator.running) {
             // A new, empty Markdown file; never over one that is there.
             const file = notes + "/Note " + Qt.formatDateTime(new Date(), "yyyy-MM-dd HH.mm.ss") + ".md";
@@ -52,12 +54,12 @@ Singleton {
         }
     }
 
-    // Asks for a table's or a note's file; nothing happens if none is chosen.
+    // Asks for a table's, a note's or a key's file; nothing happens if none is chosen.
     property var chosen: null
     function choose(kind, then) {
         if (picker.running) return;
         chosen = then;
-        picker.command = ["python3", Quickshell.shellDir + "/table.py", "pick"].concat(kind === "note" ? ["md"] : []);
+        picker.command = ["python3", Quickshell.shellDir + "/table.py", "pick"].concat(kind === "note" ? ["md"] : kind === "key" ? ["json"] : []);
         picker.running = true;
     }
     Process {

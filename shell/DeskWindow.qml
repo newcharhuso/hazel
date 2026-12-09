@@ -45,7 +45,7 @@ PanelWindow {
         onHeightChanged: root.settle()
         Loader {
             id: card
-            sourceComponent: root.entry?.kind === "table" ? table : root.entry?.kind === "note" ? sticky : null
+            sourceComponent: root.entry?.kind === "table" ? table : root.entry?.kind === "note" ? sticky : root.entry?.kind === "gsheet" ? sheets : null
             onLoaded: root.settle()
         }
     }
@@ -68,6 +68,18 @@ PanelWindow {
         }
     }
     Component {
+        id: sheets
+        SheetPicker {
+            parent: area
+            onChosen: id => {
+                Desk.change(root.uid, { kind: "table", file: "gsheet:" + id, sheet: "", w: Math.max(root.entry.w, 560) });
+                root.settle();
+            }
+            onPlaced: (x, y, w, h) => Desk.change(root.uid, { x: x, y: y, w: w, h: h })
+            onClosed: Desk.remove(root.uid)
+        }
+    }
+    Component {
         id: table
         TableWidget {
             parent: area
@@ -77,7 +89,11 @@ PanelWindow {
             onSheetPicked: name => Desk.change(root.uid, { sheet: name })
             onPlaced: (x, y, w, h) => Desk.change(root.uid, { x: x, y: y, w: w, h: h })
             onZoomed: zoom => Desk.change(root.uid, { zoom: zoom })
-            onPickAnother: Desk.choose("table", file => Desk.change(root.uid, { file: file, sheet: "" }))
+            // For a Google Sheet, back to the list of those shared.
+            onPickAnother: {
+                if (remote) Desk.change(root.uid, { kind: "gsheet", file: "", sheet: "" });
+                else Desk.choose("table", file => Desk.change(root.uid, { file: file, sheet: "" }));
+            }
             onClosed: Desk.remove(root.uid)
         }
     }

@@ -178,6 +178,12 @@ Menu {
                 }
             }
         }
+        Switch {
+            title: "Tray shows programs in the dock too"
+            detail: "Off: only on their dock icon's menu"
+            on: Config.values.trayOfDocked !== false
+            onClicked: Config.set("trayOfDocked", !on)
+        }
         Note { text: "Some cards also need something to show, or enough height: the tray, media and the middle ones. The narrow bar keeps its own middle." }
         IconButton { outline: true; label: "Usual arrangement"; onClicked: Config.unset("layout") }
     }
@@ -401,6 +407,13 @@ Menu {
                 Store.launches = ({});
                 Store.save();
             }
+        }
+        Heading { text: "Downloads" }
+        Switch {
+            title: "Steam and Heroic in the list"
+            detail: "Watched only; Steam cannot be paused from here"
+            on: Config.values.gameDownloads !== false
+            onClicked: Config.set("gameDownloads", !on)
         }
         Heading { text: "Interruptions" }
         Switch { title: "Do Not Disturb"; on: Store.dnd; onClicked: { Store.dnd = !Store.dnd; Store.save(); } }

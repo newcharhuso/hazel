@@ -43,6 +43,20 @@ Downloads come from the Download Manager's standalone engine, `downloadsd`:
 the shell reads its snapshot, sends it `downloads-ctl` commands, edits `~/.config/downloads/config`, and draws
 the lists, the approval prompt (with its chime) and the settings itself. Without the engine the menu says so.
 
+Steam's and Heroic's game downloads are listed with the others, and counted in the speed on the sidebar, while the
+program is running. They are only watched, read from what the two keep on disk (`shell/games.py`), never changed:
+- **Steam** (every library folder): percentage, speed, time left, and queued or paused. If Steam's remote
+  debugging is on (an empty `~/.steam/steam/.cef-enable-remote-debugging`, then restart Steam; it listens on
+  this computer only, but any program you run could then control Steam), the progress is Steam's own exact figure
+  and each row can be paused, resumed or moved up (`shell/steam.py`), checked on every start. Without it the
+  progress is estimated from Steam's partial files and the row's button opens Steam's downloads page; the list
+  says so once, with a button to dismiss it for good.
+- **Heroic**: what is queued, running or paused, and its size. Heroic keeps no live progress, so there is no
+  percentage; the speed is an estimate from the growth of the game's folder.
+
+A finished game moves to the completed list (its button opens the game's folder). `"gameDownloads": false`, or the
+switch in Settings → Behaviour, turns this off.
+
 Notifications offer what their sender does: opening on click, its buttons, and a reply line where it takes
 inline replies, both in the popup and afterwards in the notifications menu while the sender keeps it open.
 
@@ -83,7 +97,8 @@ it all.
 The dock's free cell adds an application to it (with every row full, a small button that shows on
 hover), as does the corner button on an application in the
 launcher (`Ctrl+D`). Right click a program in the dock for its windows (bring here, float, close), a new window, its desktop
-actions, pinning, and its tray menu; middle click opens a new window.
+actions, pinning, and its tray menu; middle click opens a new window. A program's tray item is also listed in the
+tray card; `"trayOfDocked": false` (or the switch in Settings → Layout) keeps it to the dock icon.
 
 The calendar shows events from iCalendar (`.ics`) files: import them from its header (with your
 [file chooser](#file-chooser); copies are kept in `~/.local/share/hazel-calendars`), or list files and folders under
@@ -212,8 +227,8 @@ A table widget can show a Google Sheet: right click the desktop, **Add widget**,
 
 Then **Share** a sheet with the address the widget shows, as *Editor* to change it or *Viewer* to only look, and click
 it in the widget (or, if it is not listed, press **Add from link** and paste its address from the browser). Ticking a box or editing a cell writes that one cell, as if typed into Sheets, leaving formatting and
-other formulas alone; undo puts the cell back. Changes made in Google show up within half a minute, or at once with the
-reload button. A change is refused if the cell no longer holds what you saw. Rows and columns are added in Google
+other formulas alone; undo puts the cell back. Changes made in Google show up within half a minute, every five seconds while
+the pointer is on the table, or at once with the reload button. A change is refused if the cell no longer holds what you saw. Rows and columns are added in Google
 Sheets, and an Excel file kept in Drive has to be saved as a Google Sheet first. Some work or school accounts do not
 allow sharing outside the organisation.
 

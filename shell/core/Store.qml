@@ -17,6 +17,8 @@ Singleton {
     property alias launches: saved.launches // desktop id to how often it was started
     property alias spot: saved.spot // where the automatic weather last found the connection
     property alias widgets: saved.widgets // on the desktop, see Desk
+    property alias gameDone: saved.gameDone // Steam and Heroic downloads that finished, see Games
+    property alias steamPortTold: saved.steamPortTold // the one-time word about Steam's debug port, see Games
     property alias vpn: saved.vpn // the VPN last connected from here, besides Mullvad
     property alias autoProfile: saved.autoProfile // switch power profiles with the charger
     property alias calendarCombine: saved.calendarCombine // show same title and time as one, rooms together
@@ -59,6 +61,8 @@ Singleton {
             property var spot: null
             property string vpn: ""
             property var widgets: []
+            property var gameDone: []
+            property bool steamPortTold: false
             property var docked: []
             property var undocked: []
             property string powerSource: ""

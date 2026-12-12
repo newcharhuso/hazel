@@ -54,6 +54,7 @@ DeskFrame {
         if (reader.running) { again.restart(); return; }
         reader.command = ["python3", Quickshell.shellDir + "/table.py", "read", file].concat(sheet ? [sheet] : []);
         reader.asOf = writes;
+        readAt = Date.now();
         reader.running = true;
     }
     onFileChanged: { table = null; trouble = ""; refused = ""; cell = null; asked = null; changes = []; pending = ({}); opened = -1; across.contentX = 0; list.contentY = 0; again.restart(); }
@@ -61,8 +62,12 @@ DeskFrame {
     Component.onCompleted: load()
     Timer { id: again; interval: 300; onTriggered: card.load() }
     FileView { path: card.remote ? "" : card.file; preload: false; watchChanges: true; printErrors: false; onFileChanged: again.restart() }
-    // Nothing tells of changes made in Google, so it is asked now and then.
-    Timer { interval: 30000; repeat: true; running: card.remote && card.cell === null && !writer.running; onTriggered: card.load() }
+    // Nothing tells of changes made in Google, so it is asked now and then: often while the pointer is on the table,
+    // and at once when it comes to one that has not been asked for a while.
+    property double readAt: 0
+    HoverHandler { id: pointer; parent: card; onHoveredChanged: if (hovered && card.remote && card.cell === null && !writer.running && Date.now() - card.readAt > 5000) card.load() }
+    readonly property int every: pointer.hovered ? 5000 : 30000
+    Timer { interval: card.every; repeat: true; running: card.remote && card.cell === null && !writer.running; onTriggered: card.load() }
     property int writes: 0
     Process {
         id: reader

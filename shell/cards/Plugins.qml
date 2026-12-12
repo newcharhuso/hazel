@@ -15,10 +15,10 @@ Card {
             id: downloads
             bar: card.bar
             readonly property bool idle: Downloads.pending.length + Downloads.active.length + Downloads.failed.length + Downloads.unseen.length === 0
-            visible: Downloads.installed && !(Downloads.ui.hide_when_idle === true && idle && !chosen)
+            visible: Downloads.anything && !(Downloads.ui.hide_when_idle === true && idle && !chosen)
             code: 0xEA96
-            caption: Downloads.ui.show_speed !== false && (Downloads.snap?.totalSpeed ?? 0) > 0 && Downloads.engine
-                ? Downloads.bytes(Downloads.snap.totalSpeed).replace(/ (.)B$/, "$1") : ""
+            caption: Downloads.ui.show_speed !== false && Downloads.speed > 0
+                ? Downloads.bytes(Downloads.speed).replace(/ (.)B$/, "$1") : ""
             height: card.bar.compact ? 36 : 40
             chosen: card.bar.menuSpot === downloads
             tip: ["Downloads"].concat(Downloads.pending.length ? [Downloads.pending.length + " waiting for approval"] : [],

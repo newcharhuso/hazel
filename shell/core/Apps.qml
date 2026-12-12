@@ -4,7 +4,8 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.SystemTray
 
-// The dock: pinned and running programs. A program with a tray item shows only here and carries the item.
+// The dock: pinned and running programs. A program's tray item is also carried by its dock entry (for its menu and to
+// bring the program back), and is also listed with the other tray items ("trayOfDocked").
 Singleton {
     id: root
 
@@ -116,7 +117,8 @@ Singleton {
             const found = apps.find(a => !a.tray && [plain(a.id), plain(a.cls)].some(mine =>
                 [plain(item.id), plain(item.title)].some(theirs => same(mine, theirs))));
             if (found) found.tray = item;
-            else rest.push(item);
+            // Listed with the others too, unless asked not to: a program in the dock is easier found there.
+            if (!found || Config.values.trayOfDocked !== false) rest.push(item);
         }
         return { apps: apps, tray: rest };
     }

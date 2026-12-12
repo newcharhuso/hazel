@@ -25,8 +25,8 @@ Menu {
             font.pixelSize: 12
             font.bold: true
             color: Downloads.engine && !Downloads.online ? Theme.tertiary : Theme.primary
-            text: !Downloads.engine ? "" : !Downloads.online ? (Downloads.snap.waitingFor ? "Waiting for " + Downloads.snap.waitingFor : "aria2 not running")
-                : (Downloads.snap.totalSpeed ?? 0) > 0 ? Downloads.bytes(Downloads.snap.totalSpeed) + "/s" : ""
+            text: Downloads.engine && !Downloads.online ? (Downloads.snap.waitingFor ? "Waiting for " + Downloads.snap.waitingFor : "aria2 not running")
+                : Downloads.speed > 0 ? Downloads.bytes(Downloads.speed) + "/s" : ""
         },
         Item {
             visible: !menu.configuring && Downloads.engine && Downloads.snap.sleepBlocked === true
@@ -43,7 +43,7 @@ Menu {
     ]
 
     // Seeing the list is seeing what finished.
-    function opened() { if (Downloads.engine) Downloads.command("opened"); }
+    function opened() { Games.markSeen(); if (Downloads.engine) Downloads.command("opened"); }
     Component.onCompleted: { Downloads.error = ""; opened(); }
     readonly property int news: Downloads.unseen.length
     onNewsChanged: if (news > 0) opened()
@@ -57,6 +57,11 @@ Menu {
     function when(seconds) {
         const d = new Date(seconds * 1000);
         return d.toDateString() === new Date().toDateString() ? Config.time(d) : Config.date(d, "d MMM");
+    }
+    // A finished game's folder is opened as it is; the engine opens or shows its own files.
+    function openPath(item, reveal) {
+        if (item.game) { if (item.path) Quickshell.execDetached(["xdg-open", item.path]); }
+        else Downloads.command(reveal ? "reveal" : "open", { path: item.path });
     }
     function byGid(list, gid) { return list.find(i => i.gid === gid) ?? ({ gid: gid, name: "", dir: "", done: 0, total: 0 }); }
     // Rows are kept by gid, so they survive the list being rewritten every second.
@@ -118,9 +123,14 @@ Menu {
 
     // ---- state of the engine
     Box {
-        visible: !Downloads.engine
+        visible: Downloads.installed && !Downloads.engine
         Note { text: "The download engine (downloadsd) isn't running."; color: Theme.error }
         IconButton { label: "Start it"; prominent: true; onClicked: Quickshell.execDetached(["systemctl", "--user", "start", "downloadsd"]) }
+    }
+    Box {
+        visible: Games.hint
+        Note { text: "Steam's progress here is an estimate and it can't be paused from here. For exact progress and pause buttons, turn on Steam's remote debugging (an empty file named .cef-enable-remote-debugging in ~/.steam/steam, then restart Steam). It only listens on this computer, but any program you run could then control Steam. This note is shown once." }
+        IconButton { label: "Got it"; prominent: true; onClicked: Games.hintDone() }
     }
     Note { visible: Downloads.engine && !Downloads.online; text: Downloads.snap?.waitingFor ? "Waiting for " + Downloads.snap.waitingFor : "aria2 isn't answering"; color: Theme.error }
     Note { visible: Downloads.error !== ""; text: Downloads.error; color: Theme.error }
@@ -187,7 +197,7 @@ Menu {
 
         LinkField { visible: menu.linking === "+"; hint: "Magnet, .torrent or URL, then Enter"; onEntered: url => { Downloads.command("add", { link: url }); menu.linking = ""; } }
 
-        Note { visible: Downloads.engine && menu.total === 0; text: "No downloads yet" }
+        Note { visible: (Downloads.engine || !Downloads.installed) && menu.total === 0; text: "No downloads yet" }
 
         Heading { visible: Downloads.pending.length > 0; text: "Waiting for approval" }
         Repeater {
@@ -237,6 +247,8 @@ Menu {
                 readonly property real done: item.total > 0 ? Math.min(item.done / item.total, 1) : 0
                 readonly property bool running: item.status === "active" || item.status === "connecting"
                 readonly property bool torrent: item.torrent === true
+                readonly property bool game: item.game !== undefined // Steam's or Heroic's: Steam only with its debug port on
+                readonly property bool unknown: item.unknown === true // no progress is known
                 readonly property color accent: running ? Theme.primary : Theme.faded
                 function flip(what) { menu[what] = menu[what] === modelData ? "" : modelData; }
                 Item {
@@ -246,17 +258,20 @@ Menu {
                         id: trail
                         anchors.right: parent.right
                         spacing: 4
-                        Label { anchors.verticalCenter: parent.verticalCenter; rightPadding: 2; text: Math.floor(row.done * 100) + "%"; font.pixelSize: 13; font.bold: true; color: row.accent }
-                        Badge { anchors.verticalCenter: parent.verticalCenter; visible: row.torrent; text: "Torrent" }
-                        IconButton { code: row.running || row.item.status === "waiting" ? 0xED45 : 0xED46; onClicked: Downloads.command(row.item.status === "paused" ? "resume" : "pause", { gid: row.modelData }) }
-                        IconButton { code: 0xEADE; visible: !row.torrent; prominent: menu.linking === row.modelData; onClicked: row.flip("linking") }
-                        IconButton { code: 0xEB55; visible: !row.torrent; danger: menu.confirming === row.modelData; onClicked: row.flip("confirming") }
+                        Label { anchors.verticalCenter: parent.verticalCenter; rightPadding: 2; visible: !row.unknown; text: Math.floor(row.done * 100) + "%"; font.pixelSize: 13; font.bold: true; color: row.accent }
+                        Badge { anchors.verticalCenter: parent.verticalCenter; visible: row.torrent || row.game; text: row.game ? row.item.game : "Torrent" }
+                        IconButton { code: 0xEA99; visible: row.item.game === "Steam" && row.item.control !== true; onClicked: Games.show(row.item) }
+                        IconButton { visible: row.item.control === true && row.item.status === "waiting"; code: 0xEA25; onClicked: Games.steer(row.item, "up") }
+                        IconButton { visible: row.item.control === true; code: row.item.status === "paused" ? 0xED46 : 0xED45; onClicked: Games.steer(row.item, row.item.status === "paused" ? "resume" : "pause") }
+                        IconButton { visible: !row.game; code: row.running || row.item.status === "waiting" ? 0xED45 : 0xED46; onClicked: Downloads.command(row.item.status === "paused" ? "resume" : "pause", { gid: row.modelData }) }
+                        IconButton { code: 0xEADE; visible: !row.torrent && !row.game; prominent: menu.linking === row.modelData; onClicked: row.flip("linking") }
+                        IconButton { code: 0xEB55; visible: !row.torrent && !row.game; danger: menu.confirming === row.modelData; onClicked: row.flip("confirming") }
                     }
                 }
-                Level { width: parent.width; value: row.done; fill: row.accent }
+                Level { visible: !row.unknown; width: parent.width; value: row.done; fill: row.accent }
                 Item {
                     width: parent.width; height: 14
-                    Small { id: amount; text: Downloads.bytes(row.item.done) + " / " + Downloads.bytes(row.item.total) }
+                    Small { id: amount; text: row.unknown ? (row.item.total > 0 ? Downloads.bytes(row.item.total) : "") : Downloads.bytes(row.item.done) + " / " + Downloads.bytes(row.item.total) }
                     Small {
                         anchors.right: parent.right
                         width: Math.min(implicitWidth, parent.width - amount.width - 8)
@@ -265,8 +280,10 @@ Menu {
                             if (i.status === "paused") parts.push("Paused");
                             else if (i.status === "waiting") parts.push("Queued");
                             else if (i.status === "connecting") parts.push("Connecting…");
+                            else if (row.game && !(i.speed > 0)) parts.push(i.phase || "Downloading");
                             else {
-                                parts.push("↓ " + Downloads.bytes(i.speed) + "/s");
+                                parts.push("↓ " + Downloads.bytes(i.speed) + (row.game && row.unknown ? " /s (est.)" : "/s"));
+                                if (row.game && i.phase) parts.push(i.phase);
                                 if (i.upSpeed > 0) parts.push("↑ " + Downloads.bytes(i.upSpeed) + "/s");
                                 if (left) parts.push(left);
                             }
@@ -369,18 +386,18 @@ Menu {
                 Rectangle {
                     width: parent.width; height: 42; radius: 8
                     color: over.containsMouse ? Theme.soft : "transparent"
-                    MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Downloads.command("open", { path: done.item.path }); menu.bar.close(); } }
+                    MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { menu.openPath(done.item); menu.bar.close(); } }
                     Glyph { x: 10; anchors.verticalCenter: parent.verticalCenter; code: 0xEA67; size: 15; color: Theme.primary }
                     Column {
                         x: 34; width: parent.width - x - ends.width - 12; anchors.verticalCenter: parent.verticalCenter; spacing: 1
                         Label { width: parent.width; text: done.item.name; font.pixelSize: 12 }
-                        Small { width: parent.width; text: Downloads.bytes(done.item.size) + "  ·  " + menu.when(done.item.time) }
+                        Small { width: parent.width; text: Downloads.bytes(done.item.size) + "  ·  " + (done.item.game ? done.item.game + "  ·  " : "") + menu.when(done.item.time) }
                     }
                     Row {
                         id: ends
                         anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
                         spacing: 2
-                        IconButton { code: 0xEAAD; onClicked: { Downloads.command("reveal", { path: done.item.path }); menu.bar.close(); } }
+                        IconButton { code: 0xEAAD; onClicked: { menu.openPath(done.item, true); menu.bar.close(); } }
                         IconButton { code: 0xEB55; danger: menu.confirming === done.modelData; onClicked: menu.confirming = menu.confirming === done.modelData ? "" : done.modelData }
                     }
                 }
@@ -389,7 +406,7 @@ Menu {
                     question: "Remove “" + done.item.name + "” from the list?"
                     IconButton { label: "Cancel"; onClicked: menu.confirming = "" }
                     IconButton { label: "Remove"; outline: true; onClicked: { Downloads.command("remove", { gid: done.modelData }); menu.confirming = ""; } }
-                    IconButton { label: "Also trash the file"; danger: true; onClicked: { Downloads.command("trash", { gid: done.modelData }); menu.confirming = ""; } }
+                    IconButton { visible: done.item.game === undefined; label: "Also trash the file"; danger: true; onClicked: { Downloads.command("trash", { gid: done.modelData }); menu.confirming = ""; } }
                 }
             }
         }

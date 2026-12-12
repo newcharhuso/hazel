@@ -12,14 +12,18 @@ Singleton {
     property var snap: null
     property bool present: false // downloads-ctl is installed
     readonly property bool installed: present || snap !== null
+    // Something worth showing the icon for even without the engine: Steam's or Heroic's downloads.
+    readonly property bool anything: installed || Games.active.length + Games.unseen.length > 0
     property double clock: Date.now()
     readonly property bool engine: snap !== null && clock - snap.updatedMs < 6000
     readonly property bool online: engine && snap.online
     readonly property var pending: engine ? snap.pending : []
-    readonly property var active: engine ? snap.active : []
+    // Steam's and Heroic's downloads are listed like the engine's (see Games).
+    readonly property var active: (engine ? snap.active : []).concat(Games.active)
     readonly property var failed: engine ? snap.failed : []
-    readonly property var finished: snap?.finished ?? []
-    readonly property var unseen: snap?.unseen ?? []
+    readonly property var finished: (snap?.finished ?? []).concat(Games.finished).sort((a, b) => (b.time ?? 0) - (a.time ?? 0))
+    readonly property var unseen: (snap?.unseen ?? []).concat(Games.unseen)
+    readonly property real speed: (engine && snap.totalSpeed > 0 ? snap.totalSpeed : 0) + Games.speed
     readonly property var settings: snap?.settings ?? ({})
     readonly property var ui: settings.ui ?? ({})
     property string error: "" // the last command's refusal, for the open menu to show
@@ -37,6 +41,11 @@ Singleton {
     // ~/.local/bin is not on every session's PATH.
     function tool(argv) { return ["sh", "-c", 'PATH="$HOME/.local/bin:$PATH"; exec "$@"', "sh"].concat(argv); }
     function command(op, args, done) {
+        // What belongs to Steam's and Heroic's downloads is ours to answer.
+        if (op === "opened") Games.markSeen();
+        if (op === "clear") Games.clear();
+        if (Games.owns(args?.gid)) { Games.dismiss(args.gid); return; }
+        if (!installed) return;
         runner.createObject(root, { command: tool(["downloads-ctl", op, JSON.stringify(args ?? {})]), done: done ?? null }).running = true;
     }
     Component {

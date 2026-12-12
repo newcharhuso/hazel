@@ -166,3 +166,8 @@ license of the Linux kernel. Two parts keep their own:
 
 The wallpaper in the pictures is Frederic Edwin Church's *Twilight in the Wilderness* (1860), from the
 [Cleveland Museum of Art](https://www.clevelandart.org/art/1965.233)'s open access collection (CC0).
+
+The NieR wallpapers shown with the NieR themes in the introduction video are other people's work, from
+[Wallpaper Abyss](https://wall.alphacoders.com/big.php?i=888559) and
+[this r/nier post](https://www.reddit.com/r/nier/comments/635az2/some_yorha_wallpapers_i_did_earlier/). They are
+not part of Hazel.

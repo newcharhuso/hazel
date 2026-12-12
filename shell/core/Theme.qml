@@ -97,6 +97,7 @@ Singleton {
         terminal.running = false;
         const state = Quickshell.env("HOME") + "/.local/state/hazel";
         terminal.command = ["sh", "-c", 'python3 "$1/kitty.py" "$2" "$3/kitty.conf" "$4" && pkill -USR1 -x kitty; '
+            + 'python3 "$1/nvim.py" "$2" "$3/nvim/colors/hazel.lua" "$4" && pkill -USR1 -x nvim; '
             + 'python3 "$1/tmux.py" "$2" "$3/tmux.conf" "$4" && tmux has-session 2>/dev/null && tmux source-file "$3/tmux.conf" && '
             + 'p=$(tmux show-environment -g TMUX_PLUGIN_MANAGER_PATH 2>/dev/null | cut -d= -f2-) && [ -x "${p}tpm/tpm" ] && tmux run-shell "${p}tpm/tpm"; true',
             "sh", Quickshell.shellDir, Quickshell.shellDir + "/../palette/" + theme + ".json", state, mode];

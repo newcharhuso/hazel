@@ -10,9 +10,25 @@ Singleton {
     property alias dnd: saved.dnd
     property alias wallpapers: saved.wallpapers // monitor name, or "*" for all, to image path
     property alias themeWallpapers: saved.themeWallpapers // theme name to the same kind of map; wins while that theme is on
+    // Where the theme in use keeps its own: per mode ("NieR light", "NieR dark") where it has both, so light and dark
+    // can have different pictures. A pick saved for the theme as a whole still counts for a mode without its own.
+    readonly property string themeKey: Theme.modes ? Theme.theme + " " + Theme.mode : Theme.theme
+    readonly property var themeOwn: themeWallpapers[themeKey] ?? themeWallpapers[Theme.theme] ?? ({})
+    // Replaces the theme's own for the mode in use; empty or null for none. A pick saved for both modes stays with
+    // the other one.
+    function setThemeOwn(map) {
+        const all = Object.assign({}, themeWallpapers);
+        if (themeKey !== Theme.theme && all[Theme.theme]) {
+            const other = Theme.theme + " " + (Theme.mode === "light" ? "dark" : "light");
+            all[other] = all[other] ?? all[Theme.theme];
+            delete all[Theme.theme];
+        }
+        if (map && Object.keys(map).length > 0) all[themeKey] = map; else delete all[themeKey];
+        themeWallpapers = all;
+    }
     // The picture for a monitor: the theme's own if it has one, else the general choice, else the config's.
     function wallpaperFor(output) {
-        const own = themeWallpapers[Theme.theme] ?? {};
+        const own = themeOwn;
         return Config.path(own[output] ?? own["*"] ?? wallpapers[output] ?? wallpapers["*"] ?? Config.values.wallpaper ?? "");
     }
     property alias night: saved.night // monitor name to { on, temp }

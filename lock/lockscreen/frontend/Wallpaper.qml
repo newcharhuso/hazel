@@ -19,7 +19,8 @@ Item {
     FileView { id: config; path: Quickshell.env("HOME") + "/.config/hazel/config.json"; blockLoading: true; printErrors: false; watchChanges: true; onFileChanged: reload() }
     function read(view) { try { return JSON.parse(view.text()); } catch (e) { return {}; } }
     readonly property string file: {
-        const saved = read(chosen), mine = saved.themeWallpapers?.[theme?.name ?? ""];
+        const saved = read(chosen), all = saved.themeWallpapers ?? {};
+        const mine = all[theme?.wallKey ?? ""] ?? all[theme?.name ?? ""];
         const own = mine?.["*"] ?? saved.wallpapers?.["*"] ?? read(config).wallpaper;
         if (own) return own.replace(/^~(?=\/)/, Quickshell.env("HOME"));
         const found = settings.text().match(/^\[wallpaper\.default\]\s*\n\s*path = "([^"\n]+)"/m);

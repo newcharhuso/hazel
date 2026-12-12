@@ -33,6 +33,8 @@ Scope {
         return asked === "light" || asked === "dark" ? asked : chosen.style.mode ?? "dark";
     }
     readonly property var p: other ? chosen[mode] : ({})
+    // Where the shell keeps this theme's own wallpaper: per mode where it has both, as in shell/core/Store.
+    readonly property string wallKey: other && chosen.style?.modes === true && chosen.light ? name + " " + mode : name
     readonly property bool dotted: other && chosen.style?.dots === true
     readonly property bool nier: other && chosen.style?.nier === true // square paper with a grid, as the sidebar
     // Phantom: red, black and white, square with a white edge and a hard red shadow, as the sidebar.

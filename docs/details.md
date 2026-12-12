@@ -268,7 +268,9 @@ top and bottom up with the sidebar's cards; set live through `hyprctl eval`. You
 own corners, shadow and gaps are read from Hyprland first, kept in `state.json`, and put back in the other themes
 or when the switch goes off; your Hyprland config is not changed.
 A theme can have its own wallpaper: in the wallpaper picker, turn on "For <theme>" before choosing
-(`themeWallpapers` in `state.json`). The lock screen uses it for all monitors, as it uses one picture for all.
+(`themeWallpapers` in `state.json`). NieR keeps one for light and one for dark ("For NieR light", "For NieR dark");
+a pick made for NieR as a whole counts for both until one gets its own. The lock screen uses it for all monitors, as it
+uses one picture for all.
 
 Once installed:
 
@@ -287,7 +289,13 @@ after tmux's (still before tpm). The shell writes both for the theme and mode in
 `shell/tmux.py`) whenever they change, sends kitty a reload signal, and has a running tmux source its file and run
 tpm again, so plugins fill in the status line. kitty's file makes NieR and Phantom solid and leaves other themes'
 opacity to kitty.conf: put your own `background_opacity` before the include, and add `dynamic_background_opacity yes`
-so the change reaches windows that are already open. The lock screen needs nothing: it reads the theme as it changes.
+so the change reaches windows that are already open. `shell/greet.sh` draws an opening view for the theme in use (a soft box
+for Hazel, the time in dots for Nothing, a system report for NieR, cut-out letters for Phantom) with live uptime,
+kernel and memory: call it from `.zshrc` with `sh ~/.local/share/hazel/shell/greet.sh`. `shell/hazel.zsh-theme` is an oh-my-zsh prompt that does the
+same (link it into `~/.oh-my-zsh/custom/themes/` and set `ZSH_THEME="hazel"`); open terminals pick up a theme change at
+their next prompt. With "Terminals follow the theme" on, `shell/nvim.py` also writes a Neovim colour scheme
+from the same colours to `~/.local/state/hazel/nvim/colors/hazel.lua` and sends open Neovims `SIGUSR1`. To use it, add
+that folder to the runtimepath, `:colorscheme hazel`, and reload on `autocmd Signal SIGUSR1 colorscheme hazel`. The lock screen needs nothing: it reads the theme as it changes.
 
 For [Luciole](https://github.com/noctalia-dev/luciole), copy `palette/luciole-colors.toml` to
 `~/.config/luciole/colors.toml`. For Helium or another Chromium browser, open its extensions page, turn on

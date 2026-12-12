@@ -45,33 +45,28 @@ NieR)
     printf ' %s───────────────────────────────────────────────%s\n' "$d" "$r"
     printf ' %s> Glory to mankind._%s\n\n' "$d" "$r" ;;
 Phantom)
-    # Cut-out letters that drop in one by one, then a slanted dialogue box with a name tag, as in the game's
-    # conversations, typing out its "It's showtime!". Moves only on a real terminal, in under a second.
-    moving=0; [ -t 1 ] && [ -z "$HAZEL_GREET_STILL" ] && moving=1
-    nap() { [ $moving = 1 ] && sleep "$1"; }
+    # Cut-out letters, then a slanted dialogue box with a name tag, as in the game's conversations, saying
+    # "It's showtime!". Drawn at once.
     fill() { printf "%${2}s" "" | sed "s/ /$1/g"; }
-    [ $moving = 1 ] && { printf '%s[?25l' "$e"; trap 'printf "%s[?25h%s" "$e" "$r"; exit 130' INT; }
     word=HELLO; i=0; printf '\n '
     while [ $i -lt ${#word} ]; do
         c=$(printf '%s' "$word" | cut -c $((i + 1)))
         case $((i % 3)) in 0) printf '%s%s %s %s' "$b" "$e[41;97m" "$c" "$r" ;; 1) printf '%s%s %s %s' "$b" "$e[47;30m" "$c" "$r" ;; 2) printf '%s%s %s %s' "$b" "$inv" "$c" "$r" ;; esac
-        nap 0.035; i=$((i + 1))
+        i=$((i + 1))
     done
     printf '  %s★%s %s%s%s\n  %s' "$red" "$r" "$b" "$(upper "$user")" "$r" "$red"
-    i=0; while [ $i -lt 9 ]; do printf '◢◤◢◤'; nap 0.008; i=$((i + 1)); done; printf '%s\n' "$r"
+    i=0; while [ $i -lt 9 ]; do printf '◢◤◢◤'; i=$((i + 1)); done; printf '%s\n' "$r"
     for line in "HOST|$host" "OS|$distro" "KERNEL|$kernel" "UP|$up" "MEMORY|$mem"; do
-        printf '  %s★%s %s%-7s%s %s\n' "$red" "$r" "$b" "${line%%|*}" "$r" "${line#*|}"; nap 0.022
+        printf '  %s★%s %s%-7s%s %s\n' "$red" "$r" "$b" "${line%%|*}" "$r" "${line#*|}"
     done
     # The box leans right: each row one column further left than the one above.
     say="IT'S SHOWTIME!"; inner=26
-    printf '\n         %s◢%s%s %s %s%s◤%s\n' "$red" "$b" "$e[41;97m" "$(upper "$user")" "$r" "$red" "$r"; nap 0.03
-    printf '      %s◢%s◤%s\n' "$wht" "$(fill █ $((inner + 2)))" "$r"; nap 0.015
-    printf '     %s◢█%s%s%s█◤%s\n' "$wht" "$e[40m" "$(fill ' ' $inner)" "$r$wht" "$r"; nap 0.015
-    printf '    %s◢%s◤%s\n' "$wht" "$(fill █ $((inner + 2)))" "$r"; nap 0.03
+    printf '\n         %s◢%s%s %s %s%s◤%s\n' "$red" "$b" "$e[41;97m" "$(upper "$user")" "$r" "$red" "$r"
+    printf '      %s◢%s◤%s\n' "$wht" "$(fill █ $((inner + 2)))" "$r"
+    printf '     %s◢█%s%s%s█◤%s\n' "$wht" "$e[40m" "$(fill ' ' $inner)" "$r$wht" "$r"
+    printf '    %s◢%s◤%s\n' "$wht" "$(fill █ $((inner + 2)))" "$r"
     printf '%s[2A%s[9G%s%s▶ ' "$e" "$e" "$b" "$e[40;97m"
-    i=0; while [ $i -lt ${#say} ]; do printf '%s' "$(printf '%s' "$say" | cut -c $((i + 1)))"; nap 0.02; i=$((i + 1)); done
-    printf '%s%s[2B\r\n' "$r" "$e"
-    [ $moving = 1 ] && printf '%s[?25h' "$e" ;;
+    printf '%s%s%s[2B\r\n' "$say" "$r" "$e" ;;
 *)
     # Hazel: a soft box, the warm colours of the sidebar.
     printf '\n  %s╭────%s\n' "$yel" "$r"

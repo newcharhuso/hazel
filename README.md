@@ -113,7 +113,8 @@ Picked in Settings → Look. **Hazel** is warm and see-through; **Nothing** is b
 numbers; **NieR** is paper and ink with square panels, typed headings and a light and a dark mode; **Phantom** is
 red, black and white with crooked slabs, cut-out letters and snappy menus. Each has its own animations. Two switches
 let more follow the theme: "Terminals follow the theme" (kitty and tmux) and "Windows follow the theme" (corners,
-gaps and shadows in Hyprland, your own values back when it is off). [More in the details](docs/details.md#commands-and-themes).
+gaps and shadows in Hyprland, your own values back when it is off). [Pictures of each theme](media/themes/),
+[more in the details](docs/details.md#commands-and-themes).
 
 ![The sidebar and its Session menu in Hazel, Nothing, NieR light, NieR dark and Phantom](media/themes.jpg)
 

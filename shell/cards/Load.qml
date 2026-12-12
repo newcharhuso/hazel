@@ -4,14 +4,16 @@ import qs.widgets
 
 Card {
     id: card
-    padding: 16
+    // Slim: no bars, tighter.
+    padding: slim ? 10 : 16
     readonly property bool watching: visible && !bar.compact
     onWatchingChanged: System.watching += watching ? 1 : -1
     Component.onCompleted: if (watching) System.watching += 1
     readonly property bool second: System.nvidia !== null && !System.nvidiaAlone
     // A graphics card with a power reading of its own is named like the processor; built-in graphics goes under CPU.
     readonly property bool ownGraphics: System.stats.gpuWatts !== undefined
-    readonly property int needs: 208 + (ownGraphics ? 22 : 0) + (second ? 78 : 0) // the height it takes, for the middle to make room
+    fullNeeds: 208 + (ownGraphics ? 22 : 0) + (second ? 78 : 0)
+    slimNeeds: 134 + (ownGraphics ? 22 : 0) + (second ? 58 : 0)
 
     readonly property string memoryIcon: "M3 7h18a1 1 0 0 1 1 1v8h-20v-8a1 1 0 0 1 1 -1z M7 10v3 M12 10v3 M17 10v3 M5 16v2 M9.5 16v2 M14.5 16v2 M19 16v2"
     readonly property string graphicsIcon: "M3 4v16 M3 7h17a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-17 M12 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M7 10.5v3 M7 17v2.5 M11 17v2.5"
@@ -23,7 +25,7 @@ Card {
         property color tint: Theme.ink
         property var value: undefined
         property string unit: "%"
-        spacing: 6
+        spacing: card.slim ? 0 : 6
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 6
@@ -31,7 +33,7 @@ Card {
             Drawn { anchors.verticalCenter: parent.verticalCenter; visible: gauge.drawn !== ""; path: gauge.drawn; size: 20; color: gauge.tint }
             Label { anchors.verticalCenter: parent.verticalCenter; text: gauge.value === undefined ? "-" : Math.round(gauge.value) + gauge.unit; font.pixelSize: 18 }
         }
-        Level { width: parent.width; value: (gauge.value ?? 0) / 100; fill: (gauge.value ?? 0) >= 85 ? Theme.error : Theme.primary }
+        Level { visible: !card.slim; width: parent.width; value: (gauge.value ?? 0) / 100; fill: (gauge.value ?? 0) >= 85 ? Theme.error : Theme.primary }
     }
     // One processor: how busy and how warm. `power` is what it draws, while it is busy, for the line above it.
     component Pair: Item {
@@ -55,9 +57,9 @@ Card {
         }
     }
     Column {
-        x: 16
-        width: parent.width - 32
-        spacing: 14
+        x: card.padding
+        width: parent.width - 2 * card.padding
+        spacing: card.slim ? 8 : 14
         Gauge { width: parent.width; drawn: card.memoryIcon; value: System.stats.ram }
         Column {
             width: parent.width

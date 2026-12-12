@@ -190,7 +190,7 @@ Column {
                 width: parent.cell; height: root.cellHeight
                 Rectangle {
                     anchors.centerIn: parent; width: Math.min(32, parent.width - 2); height: Math.min(width, parent.height - 2); radius: 9
-                    color: day.today ? Theme.primary : day.special ? Theme.alpha(day.tint, area.containsMouse ? 0.45 : 0.3)
+                    color: day.today ? Theme.primary : day.special ? (Theme.dotted ? (area.containsMouse ? Theme.glassMore : Theme.glass) : Theme.alpha(day.tint, area.containsMouse ? 0.45 : 0.3))
                         : area.containsMouse ? Theme.soft : "transparent"
                     opacity: day.value.getMonth() === root.month.getMonth() || day.today ? 1 : 0.5
                     border.width: day.today ? (day.special ? 2 : 0) : day.picked ? 1 : 0

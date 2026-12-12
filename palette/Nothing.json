@@ -1,0 +1,26 @@
+{
+  "name": "Nothing",
+  "style": {
+    "radius": 28,
+    "opacity": 0.49,
+    "dots": true
+  },
+  "dark": {
+    "mPrimary": "#ffffff",
+    "mOnPrimary": "#1d1b1a",
+    "mSecondary": "#d71921",
+    "mOnSecondary": "#ffffff",
+    "mTertiary": "#c9c9c9",
+    "mOnTertiary": "#000000",
+    "mError": "#d71921",
+    "mOnError": "#ffffff",
+    "mSurface": "#212121",
+    "mOnSurface": "#eaeaea",
+    "mHover": "#2c2c2c",
+    "mOnHover": "#ffffff",
+    "mSurfaceVariant": "#2a2a2a",
+    "mOnSurfaceVariant": "#999999",
+    "mOutline": "#3a3a3a",
+    "mShadow": "#000000"
+  }
+}

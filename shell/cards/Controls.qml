@@ -8,7 +8,9 @@ import qs.widgets
 
 Card {
     id: card
-    padding: bar.compact ? 4 : 8
+    padding: bar.compact ? 4 : slim ? 5 : 8
+    fullNeeds: 90
+    slimNeeds: 72
     readonly property var sink: Pipewire.defaultAudioSink
     PwObjectTracker { objects: [card.sink] }
 
@@ -16,7 +18,8 @@ Card {
         id: button
         property string kind: ""
         bar: card.bar
-        height: 36
+        slim: card.slim
+        height: slim ? 30 : 36
         chosen: card.bar.menuSpot === button
         Component.onCompleted: if (kind) card.bar.register(kind, button)
         onClicked: if (kind) card.bar.open(kind, button, null)

@@ -20,7 +20,7 @@ Item {
 
     IconButton { id: arrow; x: -6; visible: root.back !== null; code: 0xEA60; onClicked: root.back() }
     Glyph { id: mark; x: arrow.visible ? 26 : 0; y: 5; visible: root.titleCode > 0; code: Math.max(root.titleCode, 32); size: 18; color: Theme.primary }
-    Label { y: 4; x: (arrow.visible ? 26 : 0) + (mark.visible ? 26 : 0); width: parent.width - toolRow.width - 8 - x; text: root.title; font.pixelSize: 15; font.bold: root.titleCode > 0 }
+    Label { y: 4; x: (arrow.visible ? 26 : 0) + (mark.visible ? 26 : 0); width: parent.width - toolRow.width - 8 - x; text: root.title; font.family: Theme.display; font.pixelSize: Theme.dotted ? 18 : 15; font.bold: Theme.dotted || root.titleCode > 0 }
     Row { id: toolRow; anchors.right: parent.right; spacing: 2; height: 28 }
     Flickable {
         id: flick

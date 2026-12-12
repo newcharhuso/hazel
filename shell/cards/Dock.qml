@@ -5,8 +5,11 @@ import qs.widgets
 
 Card {
     id: card
-    padding: bar.compact ? 8 : 13
-    readonly property int size: bar.compact ? 36 : 48
+    padding: bar.compact ? 8 : slim ? 8 : 13
+    readonly property int size: bar.compact ? 36 : slim ? 38 : 48
+    readonly property int rows: Math.max(1, Math.ceil(cells / 3))
+    fullNeeds: rows * 48 + (rows - 1) * 12 + 26
+    slimNeeds: rows * 38 + (rows - 1) * 8 + 16
     // In the narrow bar the dock is never taller than "most": beyond that it scrolls. Open applications stand
     // first there, so that scrolling never hides them behind closed ones.
     property real most: 100000
@@ -30,7 +33,7 @@ Card {
             id: grid
             anchors.horizontalCenter: parent.horizontalCenter
             columns: card.bar.compact ? 1 : 3
-            spacing: card.bar.compact ? 8 : 12
+            spacing: card.bar.compact ? 8 : card.slim ? 8 : 12
             Repeater {
                 model: card.cells
                 Item {
@@ -55,8 +58,9 @@ Card {
                         anchors.fill: parent
                         visible: cell.app !== null
                         radius: width / 2
-                        color: cell.app?.active ? Theme.alpha(Theme.ink, 0.2) : (cell.running ? Theme.soft : "transparent")
-                        border.color: cell.running ? Theme.alpha(Theme.ink, 0.32) : Theme.line
+                        color: Theme.dotted ? (cell.app?.active ? Theme.glassMore : Theme.glass)
+                            : cell.app?.active ? Theme.alpha(Theme.ink, 0.2) : (cell.running ? Theme.soft : "transparent")
+                        border.color: Theme.dotted ? "transparent" : cell.running ? Theme.alpha(Theme.ink, 0.32) : Theme.line
                         scale: area.containsMouse ? 1.07 : 1
                         Behavior on scale { NumberAnimation { duration: 120 } }
                         Image {
@@ -71,7 +75,7 @@ Card {
                         }
                         Rectangle {
                             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 3 }
-                            width: 4; height: 4; radius: 2; color: Theme.primary; visible: cell.running
+                            width: 4; height: 4; radius: 2; color: Theme.dotted ? Theme.secondary : Theme.primary; visible: cell.running
                         }
                     }
                     MouseArea {

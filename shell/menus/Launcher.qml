@@ -126,7 +126,7 @@ Menu {
             onClicked: menu.dock(cell.entry)
         }
     }
-    component Heading: Label { topPadding: 4; leftPadding: 4; font.pixelSize: 11; color: Theme.faded }
+    component Heading: Label { topPadding: 4; leftPadding: 4; font.pixelSize: 11; color: Theme.faded; font.capitalization: Theme.dotted ? Font.AllUppercase : Font.MixedCase }
 
     Rectangle {
         width: parent.width; height: 34; radius: 10

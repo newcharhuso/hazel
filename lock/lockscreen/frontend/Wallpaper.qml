@@ -5,6 +5,7 @@ import Quickshell.Io
 // The desktop wallpaper (as chosen in the Hazel shell, its config, or Noctalia); a dusk gradient if none loads.
 Item {
     id: root
+    property var theme: null // the lock's Theme: a theme can have a wallpaper of its own
 
     FileView {
         id: settings
@@ -18,7 +19,8 @@ Item {
     FileView { id: config; path: Quickshell.env("HOME") + "/.config/hazel/config.json"; blockLoading: true; printErrors: false; watchChanges: true; onFileChanged: reload() }
     function read(view) { try { return JSON.parse(view.text()); } catch (e) { return {}; } }
     readonly property string file: {
-        const own = read(chosen).wallpapers?.["*"] ?? read(config).wallpaper;
+        const saved = read(chosen), mine = saved.themeWallpapers?.[theme?.name ?? ""];
+        const own = mine?.["*"] ?? saved.wallpapers?.["*"] ?? read(config).wallpaper;
         if (own) return own.replace(/^~(?=\/)/, Quickshell.env("HOME"));
         const found = settings.text().match(/^\[wallpaper\.default\]\s*\n\s*path = "([^"\n]+)"/m);
         return found ? found[1] : "";

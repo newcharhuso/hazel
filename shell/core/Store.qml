@@ -9,6 +9,12 @@ Singleton {
 
     property alias dnd: saved.dnd
     property alias wallpapers: saved.wallpapers // monitor name, or "*" for all, to image path
+    property alias themeWallpapers: saved.themeWallpapers // theme name to the same kind of map; wins while that theme is on
+    // The picture for a monitor: the theme's own if it has one, else the general choice, else the config's.
+    function wallpaperFor(output) {
+        const own = themeWallpapers[Theme.theme] ?? {};
+        return Config.path(own[output] ?? own["*"] ?? wallpapers[output] ?? wallpapers["*"] ?? Config.values.wallpaper ?? "");
+    }
     property alias night: saved.night // monitor name to { on, temp }
     property alias dim: saved.dim // monitor name to software brightness
     property alias pins: saved.pins // applications pinned in the launcher, by desktop id
@@ -49,6 +55,7 @@ Singleton {
             id: saved
             property bool dnd: false
             property var wallpapers: ({})
+            property var themeWallpapers: ({})
             property var night: ({})
             property var dim: ({})
             property bool autoProfile: false

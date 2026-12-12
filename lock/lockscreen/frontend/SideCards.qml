@@ -18,8 +18,8 @@ Item {
     property bool restartInteractive: false
     property string armedPower: ""
     property var weather: null
-    readonly property color ink: "#fff7e9"
-    readonly property color faded: Qt.rgba(1, 247 / 255, 233 / 255, 0.65)
+    readonly property color ink: theme.ink
+    readonly property color faded: theme.faded
     readonly property int rowHeight: 96
     // Whatever is playing, else the first player that has a track.
     readonly property var player: {
@@ -120,7 +120,7 @@ Item {
         property bool chosen: false
         signal clicked
         width: 64; height: 52; radius: 12
-        color: chosen ? Qt.alpha(root.theme.blink, 0.35) : mouse.containsMouse && usable ? Qt.rgba(1, 247 / 255, 233 / 255, 0.12) : "transparent"
+        color: chosen ? Qt.alpha(root.theme.blink, 0.35) : mouse.containsMouse && usable ? root.theme.hover : "transparent"
         opacity: usable ? 1 : 0.35
         Label { anchors.centerIn: parent; text: root.icon(button.code); font.pixelSize: 24 }
         MouseArea {
@@ -135,6 +135,7 @@ Item {
 
     // The clock sits above the password grid, everything else in one row below it.
     Card {
+        theme: root.theme
         x: (parent.width - width) / 2
         y: 56
         width: 380; height: 152
@@ -146,6 +147,8 @@ Item {
                 Label {
                     id: time
                     text: root.hour24 ? Qt.formatTime(root.now, "HH:mm") : Qt.formatTime(root.now, "h:mm AP").split(" ")[0]
+                    font.family: root.theme.displayFont
+                    font.bold: root.theme.dotsReady
                     font.pixelSize: 72
                 }
                 Label {
@@ -164,6 +167,7 @@ Item {
 
     // Media controls, so music can be paused without unlocking. As wide as the row of cards under it.
     Card {
+        theme: root.theme
         visible: root.player !== null
         x: below.x
         y: below.y - 8 - height
@@ -172,7 +176,7 @@ Item {
             id: art
             x: 12; anchors.verticalCenter: parent.verticalCenter
             width: 52; height: 52; radius: 8; clip: true
-            color: Qt.rgba(1, 247 / 255, 233 / 255, 0.08)
+            color: root.theme.tint
             // Only local files: the lock screen makes no network requests.
             Image {
                 id: cover
@@ -221,6 +225,7 @@ Item {
         spacing: 8
 
         Card {
+            theme: root.theme
             visible: root.weather !== null
             width: weatherRow.width + 40; height: root.rowHeight
             Row {
@@ -244,7 +249,7 @@ Item {
                 }
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 1; height: 56; color: Qt.rgba(1, 247 / 255, 233 / 255, 0.14)
+                    width: 1; height: 56; color: root.theme.line
                 }
                 Repeater {
                     model: root.upcoming()
@@ -266,6 +271,7 @@ Item {
             }
         }
         Card {
+            theme: root.theme
             width: 120; height: root.rowHeight
             visible: root.wifiConnected || Battery.present
             Column {
@@ -276,6 +282,7 @@ Item {
             }
         }
         Card {
+            theme: root.theme
             width: 232; height: root.rowHeight
             Row {
                 anchors.centerIn: parent

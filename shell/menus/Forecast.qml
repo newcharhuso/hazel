@@ -46,7 +46,7 @@ Menu {
             Label { text: parent.parent.value; font.pixelSize: 12 }
         }
     }
-    component Heading: Label { topPadding: 6; font.pixelSize: 11; color: Theme.faded }
+    component Heading: Label { topPadding: 6; font.family: Theme.display; font.pixelSize: Theme.dotted ? 14 : 11; font.bold: Theme.dotted; color: Theme.faded }
 
     WeatherSetup { width: parent.width; visible: menu.setting || !Sky.wanted }
     Rectangle { width: parent.width; height: 1; color: Theme.line; visible: menu.setting && menu.info !== null }
@@ -60,7 +60,7 @@ Menu {
         visible: menu.info !== null
         spacing: 14
         Glyph { anchors.verticalCenter: parent.verticalCenter; code: menu.info ? Icons.glyph(menu.info.current.weather_code, menu.info.current.is_day) : 32; size: 44; color: Theme.primary }
-        Label { anchors.verticalCenter: parent.verticalCenter; text: menu.degrees(menu.info?.current.temperature_c); font.pixelSize: 40 }
+        Label { anchors.verticalCenter: parent.verticalCenter; text: menu.degrees(menu.info?.current.temperature_c); font.pixelSize: Theme.dotted ? 46 : 40; font.weight: Theme.dotted ? Font.Light : Font.DemiBold }
         Column {
             anchors.verticalCenter: parent.verticalCenter
             Label { text: menu.info ? Icons.words(menu.info.current.weather_code) : ""; font.pixelSize: 14 }

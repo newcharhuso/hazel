@@ -329,6 +329,38 @@ PanelWindow {
         }
         // In the middle, as much as fits with room to breathe: load first, then the month, weather and its
         // forecast.
+        // Which cards go slim. Every card says how tall it is full and slim. When all the cards wanted here do not fit
+        // the height, the ones the user did not give priority go slim first, in the order of Arrangement.slimOrder,
+        // then the others; the ones the user forced are slim anyway. (Reads only what does not depend on slimming.)
+        QtObject {
+            id: fit
+            readonly property real available: root.height - 20
+            readonly property var cards: stacks.slots
+            function card(name) { return cards[name].children[0]; }
+            function wants(name) {
+                if (bar.compact || Arrangement.hidden(name)) return false;
+                if (name === "calendar" || name === "load") return true;
+                if (name === "weather") return weather.shown;
+                return card(name).visible;
+            }
+            readonly property var slimmed: {
+                const out = {}, all = Arrangement.slimOrder.filter(n => wants(n));
+                for (const name of all) if (Arrangement.forcedSlim(name)) out[name] = true;
+                const total = () => all.reduce((sum, n) => sum + (out[n] ? card(n).slimNeeds : card(n).fullNeeds) + stacks.gap, 0);
+                let sum = total();
+                if (Config.values.autoSlim !== false && sum > available) {
+                    for (const first of [false, true])
+                        for (const name of all) {
+                            if (sum <= available) break;
+                            if (out[name] || Arrangement.priority(name) !== first) continue;
+                            out[name] = true;
+                            sum -= card(name).fullNeeds - card(name).slimNeeds;
+                        }
+                }
+                return out;
+            }
+            function slim(name) { return slimmed[name] === true; }
+        }
         QtObject {
             id: ambient
             readonly property real room: between.height
@@ -337,20 +369,20 @@ PanelWindow {
             readonly property real taken: (loadFits ? load.needs : 0) + (monthFits ? month.needs + stacks.gap : 0)
         }
 
-        Placed { id: clockAt; stacks: stacks; name: "clock"; Clock { bar: bar; visible: !bar.compact } }
-        Placed { id: dockAt; stacks: stacks; name: "dock"; Dock { bar: bar; most: stacks.dockRoom(pill.full) } }
-        Placed { id: spacesAt; stacks: stacks; name: "spaces"; Spaces { bar: bar } }
-        Placed { id: notifyAt; stacks: stacks; name: "notify"; Notify { bar: bar; visible: !bar.compact && root.height >= 760 } }
-        Placed { id: mediaAt; stacks: stacks; name: "media"; MediaCard { bar: bar; visible: !bar.compact && media && root.height >= 940 } }
-        Placed { id: trayAt; stacks: stacks; name: "tray"; TrayCard { bar: bar } }
-        Placed { id: togglesAt; stacks: stacks; name: "toggles"; Toggles { bar: bar; visible: root.height >= 700 } }
-        Placed { id: pluginsAt; stacks: stacks; name: "plugins"; Plugins { bar: bar } }
-        Placed { id: controlsAt; stacks: stacks; name: "controls"; Controls { id: controls; bar: bar } }
-        Placed { id: calendarAt; stacks: stacks; name: "calendar"; MiniCalendar { id: month; bar: bar; visible: ambient.monthFits } }
+        Placed { id: clockAt; stacks: stacks; name: "clock"; Clock { bar: bar; visible: !bar.compact; slim: fit.slim("clock") } }
+        Placed { id: dockAt; stacks: stacks; name: "dock"; Dock { bar: bar; most: stacks.dockRoom(pill.full); slim: fit.slim("dock") } }
+        Placed { id: spacesAt; stacks: stacks; name: "spaces"; Spaces { bar: bar; slim: fit.slim("spaces") } }
+        Placed { id: notifyAt; stacks: stacks; name: "notify"; Notify { bar: bar; visible: !bar.compact && root.height >= 760; slim: fit.slim("notify") } }
+        Placed { id: mediaAt; stacks: stacks; name: "media"; MediaCard { bar: bar; visible: !bar.compact && media && root.height >= 940; slim: fit.slim("media") } }
+        Placed { id: trayAt; stacks: stacks; name: "tray"; TrayCard { bar: bar; slim: fit.slim("tray") } }
+        Placed { id: togglesAt; stacks: stacks; name: "toggles"; Toggles { bar: bar; visible: root.height >= 700; slim: fit.slim("toggles") } }
+        Placed { id: pluginsAt; stacks: stacks; name: "plugins"; Plugins { bar: bar; slim: fit.slim("plugins") } }
+        Placed { id: controlsAt; stacks: stacks; name: "controls"; Controls { id: controls; bar: bar; slim: fit.slim("controls") } }
+        Placed { id: calendarAt; stacks: stacks; name: "calendar"; MiniCalendar { id: month; bar: bar; visible: ambient.monthFits; slim: fit.slim("calendar") } }
         Placed {
             id: weatherAt; stacks: stacks; name: "weather"
-            Weather { id: weather; bar: bar; visible: shown && ambient.room >= ambient.taken + 80; forecast: ambient.room >= ambient.taken + 170 }
+            Weather { id: weather; bar: bar; visible: shown && ambient.room >= ambient.taken + slimNeeds; slim: fit.slim("weather") }
         }
-        Placed { id: loadAt; stacks: stacks; name: "load"; Load { id: load; bar: bar; visible: ambient.loadFits } }
+        Placed { id: loadAt; stacks: stacks; name: "load"; Load { id: load; bar: bar; visible: ambient.loadFits; slim: fit.slim("load") } }
     }
 }

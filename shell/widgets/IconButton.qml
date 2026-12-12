@@ -16,7 +16,7 @@ Rectangle {
 
     width: label ? inner.implicitWidth + 20 : 28
     height: 28
-    radius: 9
+    radius: Theme.dotted ? height / 2 : 9
     color: prominent ? Theme.primary : danger ? Theme.error : (mouse.containsMouse ? Theme.soft : "transparent")
     border.width: outline ? 1 : 0
     border.color: Theme.alpha(Theme.ink, 0.22)

@@ -5,7 +5,8 @@ import qs.widgets
 // The month at a glance in the full bar. The heading opens the calendar; a day opens it there.
 Card {
     id: card
-    readonly property int needs: 208 // the height it takes, for the middle to make room
+    fullNeeds: 208
+    slimNeeds: 158
     onVisibleChanged: if (visible) sheet.load()
     // Files can change without the shell hearing of it, as after an import.
     Timer { interval: 60000; repeat: true; running: card.visible; onTriggered: sheet.load() }
@@ -16,15 +17,15 @@ Card {
         spacing: 6
         Item {
             id: heading
-            width: parent.width; height: 18
-            Label { anchors.centerIn: parent; text: Config.date(sheet.month, "MMMM yyyy"); font.pixelSize: 12 }
+            width: parent.width; height: card.slim ? 16 : 18
+            Label { anchors.centerIn: parent; text: Config.date(sheet.month, "MMMM yyyy"); font.family: Theme.display; font.pixelSize: Theme.dotted ? 17 : 12; font.weight: Theme.dotted ? Font.Bold : Font.DemiBold }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: card.bar.open("calendar", heading, null) }
         }
         Month {
             id: sheet
             bar: card.bar
             mini: true
-            cellHeight: 25
+            cellHeight: card.slim ? 17 : 25
             onOpened: day => card.bar.open("calendar", heading, day)
         }
     }

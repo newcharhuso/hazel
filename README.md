@@ -145,7 +145,7 @@ license of the Linux kernel. Two parts keep their own:
   [pond-interface](https://github.com/bflycomputer/pond-interface). It stays under pond's
   [BSD 3-Clause license](lock/LICENSE), Copyright (c) 2026 Butterfly Interaction Inc.;
   [what comes from where](lock/NOTICE.md).
-- The [Tabler](https://tabler.io/icons) icons in `shell/fonts/` are [MIT](shell/fonts/tabler-icons-license.txt).
+- The [Tabler](https://tabler.io/icons) icons in `shell/fonts/` are [MIT](shell/fonts/tabler-icons-license.txt); the [Doto](https://github.com/oliverlalan/Doto) font there is [SIL OFL](shell/fonts/OFL-Doto.txt) and the [Material Icons](https://github.com/google/material-design-icons) font is [Apache 2.0](shell/fonts/material-icons-license.txt).
 
 The wallpaper in the pictures is Frederic Edwin Church's *Twilight in the Wilderness* (1860), from the
 [Cleveland Museum of Art](https://www.clevelandart.org/art/1965.233)'s open access collection (CC0).

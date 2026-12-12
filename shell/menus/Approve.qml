@@ -102,7 +102,8 @@ Menu {
         Label { anchors { right: parent.right; verticalCenter: parent.verticalCenter } visible: Downloads.pending.length > 1; text: "1 of " + Downloads.pending.length; font.pixelSize: 11; font.bold: true; color: Theme.tertiary }
     }
     Rectangle {
-        width: parent.width; height: card.implicitHeight + 24; radius: 10; color: Theme.alpha(Theme.surface, 0.75)
+        width: parent.width; height: card.implicitHeight + 24; radius: 10; color: Theme.cell
+        border.width: Theme.dotted ? 1 : 0; border.color: Theme.cellEdge
         Column {
             id: card
             x: 12; y: 12; width: parent.width - 24; spacing: 7

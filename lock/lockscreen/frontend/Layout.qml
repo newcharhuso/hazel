@@ -23,7 +23,7 @@ Item {
     property date now: new Date()
     property bool hour24: false
     property Component backgroundComponent: Component {
-        Wallpaper {}
+        Wallpaper { theme: theme }
     }
     readonly property Item background: backgroundLoader.item as Item
 

@@ -20,7 +20,7 @@ In the config file, settings go in `~/.config/hazel/config.json`; everything is 
   week starts as the locale says, or on the day named in `"weekStart"`; a day picked at the bottom of the
   calendar menu overrides both.
 - Workspaces shown per monitor follow your Hyprland workspace rules.
-- Icons are [Tabler](https://tabler.io/icons), MIT, shipped in `shell/fonts/`.
+- Icons are [Tabler](https://tabler.io/icons), MIT, shipped in `shell/fonts/`; the dot-matrix face of the Nothing theme is [Doto](https://github.com/oliverlalan/Doto), SIL OFL, also there, as is the Apache-2.0 Material Icons font.
 
 ## Volume
 
@@ -99,6 +99,11 @@ hover), as does the corner button on an application in the
 launcher (`Ctrl+D`). Right click a program in the dock for its windows (bring here, float, close), a new window, its desktop
 actions, pinning, and its tray menu; middle click opens a new window. A program's tray item is also listed in the
 tray card; `"trayOfDocked": false` (or the switch in Settings → Layout) keeps it to the dock icon.
+Every card also has a slim version (the clock smaller, the calendar shorter, the weather without its forecast, the
+load card without bars, the toggles smaller, and so on). When the screen is too short for all the cards, they go
+slim to make room: the ones you have not starred first, then the starred ones. In Settings → Layout, the star
+keeps a card full, the arrows button keeps it slim always, and the switch turns the automatic slimming off. In
+the config, `"layout"` takes `"priority": [...]` and `"slim": [...]` lists of card names, and `"autoSlim": false`.
 
 The calendar shows events from iCalendar (`.ics`) files: import them from its header (with your
 [file chooser](#file-chooser); copies are kept in `~/.local/share/hazel-calendars`), or list files and folders under
@@ -236,6 +241,20 @@ Whoever has the key can open whatever is shared with that address. If it may hav
 Cloud. **Remove key** in the widget only deletes Hazel's copy.
 
 ## Commands and themes
+
+The sidebar has two looks, picked in Settings → Look or with `"theme": "Nothing"` (or `"Hazel"`) in the config: each
+is a file in `palette/`. Nothing follows its newer translucent design: black and white glass (the compositor's blur
+shows through) with a light edge and sheen, its red as a highlight, more rounded,
+with the clock, calendar title and temperatures in a dot-matrix face, weather pictures and bars drawn as dots
+(`shell/DotIcons.js`), Material icons like Nothing's own Quick Settings (`shell/MaterialIcons.js`; `"solidIcons": true` or false
+sets them for any theme, Settings → Look), round outlined toggles, pill
+buttons, a faint dot grid on the cards and red for the active workspace. A palette may carry a
+`"style"` with its own default `radius` and `opacity`, and `"dots": true` for that look; your own settings still
+win. `"dotGrid": true` (Settings → Look) adds a faint notebook grid of dots on the cards and desktop widgets, in any theme. The lock
+screen follows the theme too (colours, dot-matrix clock, glass cards, and the theme's own wallpaper); it reads the palette from
+`~/.local/share/hazel/palette/`, so it stays Hazel's if the palette is not there. Boot screens and terminal files keep Hazel's colours.
+A theme can have its own wallpaper: in the wallpaper picker, turn on "For <theme>" before choosing
+(`themeWallpapers` in `state.json`). The lock screen uses it for all monitors, as it uses one picture for all.
 
 Once installed:
 

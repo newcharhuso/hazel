@@ -7,6 +7,12 @@ Item {
 
     required property var bar
     property int padding: 8
+    // The slim version: the sidebar sets it on a card when the screen is short (see Bar's `fit`) or when the user
+    // forces it. A card says how tall it is either way, for that reckoning.
+    property bool slim: false
+    property real fullNeeds: 0
+    property real slimNeeds: 0
+    readonly property real needs: slim ? slimNeeds : fullNeeds
     property bool hosted: bar.menuCard === root
     default property alias content: body.data
     width: parent ? parent.width : 0
@@ -20,6 +26,7 @@ Item {
         border.width: 1
         visible: !root.hosted
     }
+    DotGrid { visible: Config.values.dotGrid === true && !root.hosted }
     Item {
         id: body
         x: 0

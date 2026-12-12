@@ -5,15 +5,18 @@ import qs.widgets
 
 Card {
     id: card
-    padding: bar.compact ? 4 : 6
+    padding: bar.compact ? 4 : slim ? 4 : 6
+    fullNeeds: (Theme.dotted ? 40 : 34) + 12
+    slimNeeds: 30 + 8
     readonly property var source: Pipewire.defaultAudioSource
     PwObjectTracker { objects: [card.source] }
     Grid {
         anchors.horizontalCenter: parent.horizontalCenter
         columns: card.bar.compact ? 1 : 4
-        spacing: card.bar.compact ? 2 : 8
+        spacing: card.bar.compact ? 2 : card.slim ? 6 : 8
         Tile {
             bar: card.bar
+            slim: card.slim
             code: Store.dnd ? 0xECE9 : 0xEA35
             lit: Store.dnd
             tip: [Store.dnd ? "DND is on" : "DND"]
@@ -21,6 +24,7 @@ Card {
         }
         Tile {
             bar: card.bar
+            slim: card.slim
             code: 0xEF0E
             lit: Idle.caffeine
             tip: [Idle.caffeine ? "Staying awake: idle locking is off" : "Keep awake"]
@@ -30,6 +34,7 @@ Card {
         Tile {
             id: night
             bar: card.bar
+            slim: card.slim
             readonly property var now: Displays.night(card.bar.output)
             code: 0xEAF8
             lit: now.on
@@ -41,6 +46,7 @@ Card {
         }
         Tile {
             bar: card.bar
+            slim: card.slim
             visible: !card.bar.compact && card.source !== null
             readonly property bool muted: card.source?.audio?.muted ?? false
             code: muted ? 0xED16 : 0xEAF0

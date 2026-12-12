@@ -29,11 +29,12 @@ Rectangle {
         y = Math.round(Math.max(0, Math.min(py, parent.height - height)));
     }
 
-    radius: 14
+    radius: Theme.dotted ? Theme.radius : 14 // the Nothing look rounds them like the cards
     color: Theme.card // as see-through as the sidebar's cards
     border.width: 1
     border.color: sizing ? Theme.alpha(Theme.primary, 0.8) : Theme.line
 
+    DotGrid { rounding: root.radius }
     Item {
         id: bar
         width: parent.width; height: 36

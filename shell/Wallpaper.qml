@@ -9,7 +9,7 @@ PanelWindow {
 
     required property string output
     signal asked(real x, real y) // right click on the desktop
-    readonly property string path: Config.path(Store.wallpapers[output] ?? Store.wallpapers["*"] ?? Config.values.wallpaper ?? "")
+    readonly property string path: Store.wallpaperFor(output)
 
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore

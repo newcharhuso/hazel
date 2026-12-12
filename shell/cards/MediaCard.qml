@@ -9,14 +9,16 @@ Card {
         ?? Mpris.players.values.find(p => p.trackTitle) ?? null
     readonly property bool media: player !== null
     padding: 0
-    implicitHeight: 68
+    implicitHeight: slim ? 46 : 68
+    fullNeeds: 68
+    slimNeeds: 46
     Item {
         id: face
-        width: card.width; height: 68
+        width: card.width; height: card.implicitHeight
         Component.onCompleted: card.bar.register("media", face)
-        Art { x: 11; anchors.verticalCenter: parent.verticalCenter; size: 46; player: card.player }
+        Art { x: card.slim ? 7 : 11; anchors.verticalCenter: parent.verticalCenter; size: card.slim ? 32 : 46; player: card.player }
         Column {
-            x: 66; width: parent.width - 76; anchors.verticalCenter: parent.verticalCenter
+            x: card.slim ? 47 : 66; width: parent.width - (card.slim ? 57 : 76); anchors.verticalCenter: parent.verticalCenter
             spacing: 2
             Label { width: parent.width; text: card.player?.trackTitle ?? ""; font.pixelSize: 12 }
             Label { width: parent.width; text: card.player?.trackArtist ?? ""; font.pixelSize: 12; color: Theme.faded }

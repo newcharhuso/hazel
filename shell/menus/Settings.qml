@@ -34,7 +34,7 @@ Menu {
         }
     }
 
-    component Heading: Label { topPadding: 8; font.pixelSize: 12 }
+    component Heading: Label { topPadding: 8; font.pixelSize: 12; font.capitalization: Theme.dotted ? Font.AllUppercase : Font.MixedCase }
     component Note: Label {
         width: parent.width; wrapMode: Text.Wrap; font.pixelSize: 11; color: Theme.faded
         visible: text !== ""
@@ -170,6 +170,20 @@ Menu {
                         }
                         IconButton {
                             width: 24; height: 22
+                            readonly property bool on: Arrangement.priority(item.modelData)
+                            code: on ? 0xF6A6 : 0xEB2E // keeps its full size while others slim to make room
+                            prominent: on
+                            onClicked: Arrangement.togglePriority(item.modelData)
+                        }
+                        IconButton {
+                            width: 24; height: 22
+                            readonly property bool on: Arrangement.forcedSlim(item.modelData)
+                            code: 0xEA29 // always slim
+                            prominent: on
+                            onClicked: Arrangement.toggleSlim(item.modelData)
+                        }
+                        IconButton {
+                            width: 24; height: 22
                             code: item.off ? 0xECF0 : 0xEA9A
                             enabled: item.modelData !== "controls"
                             onClicked: Arrangement.toggle(item.modelData)
@@ -178,6 +192,13 @@ Menu {
                 }
             }
         }
+        Switch {
+            title: "Slim cards when the screen is short"
+            detail: "Smaller versions make room, starting with cards you have not starred"
+            on: Config.values.autoSlim !== false
+            onClicked: Config.set("autoSlim", !on)
+        }
+        Note { text: "Star a card to keep it full while others slim first. The arrows button keeps a card slim always. Hide, move and the rest work as before." }
         Switch {
             title: "Tray shows programs in the dock too"
             detail: "Off: only on their dock icon's menu"
@@ -214,13 +235,34 @@ Menu {
             shown: Theme.radius + " px"
             onPicked: v => Config.set("radius", v)
         }
+        Heading { text: "Theme" }
+        Flow {
+            width: parent.width
+            spacing: 6
+            Repeater {
+                model: Theme.themes
+                IconButton { required property string modelData; height: 26; label: modelData; prominent: Theme.theme === modelData; outline: !prominent; onClicked: Config.set("theme", modelData) }
+            }
+        }
+        Switch {
+            title: "Solid icons"
+            detail: "Material icons like Nothing's Quick Settings, instead of thin lines"
+            on: Theme.solidIcons
+            onClicked: Config.set("solidIcons", !on)
+        }
+        Switch {
+            title: "Dotted notebook cards"
+            detail: "A faint grid of dots on the cards"
+            on: Config.values.dotGrid === true
+            onClicked: Config.set("dotGrid", !on)
+        }
         Heading { text: "Highlight colour" }
         Flow {
             width: parent.width
             spacing: 6
             IconButton { height: 26; label: "Palette"; prominent: Theme.accent === ""; outline: !prominent; onClicked: Config.set("accent", "") }
             Repeater {
-                model: ["#f3798c", "#ff9f67", "#f9e2af", "#cef058", "#94e2d5", "#89b4fa", "#cba6f7"]
+                model: ["#d71921", "#f3798c", "#ff9f67", "#f9e2af", "#cef058", "#94e2d5", "#89b4fa", "#cba6f7"]
                 Rectangle {
                     required property string modelData
                     width: 26; height: 26; radius: 13

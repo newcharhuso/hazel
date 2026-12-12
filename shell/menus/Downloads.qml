@@ -76,7 +76,8 @@ Menu {
         width: parent.width
         height: inner.implicitHeight + 20
         radius: 10
-        color: Theme.alpha(Theme.surface, 0.75)
+        color: Theme.cell
+        border.width: Theme.dotted ? 1 : 0; border.color: Theme.cellEdge
         Column { id: inner; x: 10; y: 10; width: parent.width - 20; spacing: 7 }
     }
     component Badge: Rectangle {
@@ -415,7 +416,8 @@ Menu {
         Rectangle {
             visible: menu.net !== null && Downloads.engine && Downloads.ui.show_network !== false
             width: parent.width; height: 52; radius: 8
-            color: Theme.alpha(Theme.surface, 0.75)
+            color: Theme.cell
+            border.width: Theme.dotted ? 1 : 0; border.color: Theme.cellEdge
             Row {
                 x: 8; y: 7; spacing: 4
                 Glyph { anchors.verticalCenter: parent.verticalCenter; code: 0xEA16; size: 12; color: Theme.primary }

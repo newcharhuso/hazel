@@ -9,6 +9,7 @@ Rectangle {
     property int code: 0
     property string caption: ""
     property bool lit: false
+    property bool slim: false // smaller, in a slim card
     property bool chosen: false
     property color tint: lit ? Theme.primaryInk : Theme.ink
     property var tip: [] // title, then lines
@@ -17,10 +18,11 @@ Rectangle {
     signal rightClicked
     signal scrolled(int steps)
 
-    width: 40
-    height: caption ? 40 : 34
-    radius: 11
-    color: lit ? Theme.primary : (mouse.containsMouse || chosen ? Theme.soft : "transparent")
+    // Nothing's look: round, bare until it is on or pointed at.
+    width: slim ? 34 : 40
+    height: slim ? (caption ? 36 : 30) : caption || Theme.dotted ? 40 : 34
+    radius: Theme.dotted ? height / 2 : 11
+    color: lit ? Theme.primary : (mouse.containsMouse || chosen ? (Theme.dotted ? Theme.glass : Theme.soft) : "transparent")
 
     Column {
         anchors.centerIn: parent

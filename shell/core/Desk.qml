@@ -8,7 +8,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property var kinds: [{ kind: "table", label: "Table (CSV, Excel)", code: 0xEBA1 }, { kind: "note", label: "Sticky note", code: 0xEB6D }, { kind: "gsheet", label: "Google Sheet", code: 0xEA76 }]
+    readonly property var kinds: [{ kind: "table", label: "Table (CSV, Excel)", code: 0xEBA1 }, { kind: "note", label: "Sticky note", code: 0xEB6D }, { kind: "phone", label: "Phone (KDE Connect)", code: 0xEA8A }, { kind: "gsheet", label: "Google Sheet", code: 0xEA76 }]
     // Only the ids, and only a new list when they change, so that moving one does not rebuild the windows.
     property var ids: []
     readonly property string listed: Store.widgets.map(w => w.id).join("\n")
@@ -32,6 +32,7 @@ Singleton {
     function add(kind, screen, x, y) {
         const base = { id: Date.now().toString(36), kind: kind, screen: screen, x: Math.round(x), y: Math.round(y), zoom: 1 };
         if (kind === "table") choose("table", file => put(Object.assign(base, { file: file, w: 560, h: 340 })));
+        if (kind === "phone") put(Object.assign(base, { w: 380, h: 460 }));
         // Chosen on the widget itself, which then becomes a table.
         if (kind === "gsheet") put(Object.assign(base, { file: "", w: 360, h: 320 }));
         if (kind === "note" && !creator.running) {

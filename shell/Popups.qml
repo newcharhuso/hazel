@@ -55,8 +55,21 @@ PanelWindow {
                 width: stack.width
                 height: body.implicitHeight + 22
                 radius: Theme.radius
-                color: Theme.veil(0.2)
-                border.color: critical ? Theme.error : Theme.line
+                color: Theme.phantom ? "transparent" : Theme.veil(0.2)
+                border.color: Theme.phantom ? "transparent" : critical ? Theme.error : Theme.line
+                NierPaper { rules: false }
+                Slab { lean: 4; drop: 5; fill: Theme.veil(0.2); edge: card.critical ? Theme.error : Theme.ink }
+                // Phantom: a new one punches in, large and tilted, and settles.
+                Component.onCompleted: if (Theme.phantom) punch.start(); else if (Theme.nier) unfold.start()
+                // NieR: a new one unfolds from a thin line across its middle.
+                transform: Scale { id: opening; origin.y: card.height / 2; yScale: 1 }
+                NumberAnimation { id: unfold; target: opening; property: "yScale"; from: 0.03; to: 1; duration: 200; easing.type: Easing.OutCubic }
+                ParallelAnimation {
+                    id: punch
+                    NumberAnimation { target: card; property: "scale"; from: 1.25; to: 1; duration: 260; easing.type: Easing.OutBack; easing.overshoot: 2.2 }
+                    NumberAnimation { target: card; property: "rotation"; from: -9; to: 0; duration: 260; easing.type: Easing.OutBack; easing.overshoot: 2.2 }
+                    NumberAnimation { target: card; property: "opacity"; from: 0; to: 1; duration: 90 }
+                }
 
                 function leave() {
                     const note = modelData, keep = Notices.offers(note);
@@ -89,7 +102,7 @@ PanelWindow {
                     id: icon
                     x: 12; y: 12
                     visible: image.status === Image.Ready
-                    width: 38; height: 38; radius: 9
+                    width: 38; height: 38; radius: Theme.round(9)
                     color: "transparent"
                     Image { id: image; anchors.fill: parent; source: card.picture; sourceSize: Qt.size(96, 96); fillMode: Image.PreserveAspectCrop; asynchronous: true }
                 }

@@ -144,7 +144,8 @@ Click the weather card (or `shell/hazel menu weather`) for the forecast in full:
 humidity, sunrise and sunset, the next 24 hours and the week, with the chance of rain. It says when it was last
 updated, and when that failed.
 
-Right click the desktop to add a widget or change the wallpaper. A **sticky note** is a Markdown file, new ones in
+Right click the desktop to add a widget or change the wallpaper. The **Phone** widget is the sidebar's KDE Connect menu on the desktop (battery, actions, the phone's
+notifications and replies), moved and resized like the others, and hidden while no phone is reachable; the text messages open in the sidebar. A **sticky note** is a Markdown file, new ones in
 `~/Documents/Notes` (`"notesDir"` in the config), shown formatted and written as plain text (pictures show as links,
 so that opening a note fetches nothing): click to write (`Esc` or a click elsewhere is
 done) and it saves as you type. Its folder button opens another `.md` or `.txt` file, `Ctrl`+wheel changes the text
@@ -242,8 +243,16 @@ Cloud. **Remove key** in the widget only deletes Hazel's copy.
 
 ## Commands and themes
 
-The sidebar has two looks, picked in Settings → Look or with `"theme": "Nothing"` (or `"Hazel"`) in the config: each
-is a file in `palette/`. Nothing follows its newer translucent design: black and white glass (the compositor's blur
+The sidebar has four looks, picked in Settings → Look or with `"theme": "Hazel"`, `"Nothing"`, `"NieR"` or
+`"Phantom"` in the config: each is a file in `palette/`. **Phantom** takes after Persona 5's menus: red, black and
+white, crooked slabs with a white edge, a hard red shadow and a corner of halftone dots, headings and the clock cut
+out letter by letter, a red slash under the chosen row, stars for bullets and for today, leaning bars, and heavy
+italic type. Like NieR it keeps its own corners, solidity and highlight. A menu that grows out of a card stays
+square, with the same shadow. **NieR** takes after NieR:Automata's menus, in a light (ink on paper) and a dark
+mode (Settings → Look, or `"themeMode": "light"` or `"dark"`): square panels with a fine grid, double rules and hard
+shadows, spaced capital headings, rows and buttons that turn over when pointed at, block bars, and its own font. It
+keeps its own corners, solidity and highlight, so those settings do not reach it (Phantom too). The lock screen, kitty and tmux (below)
+follow its mode. Nothing follows its newer translucent design: black and white glass (the compositor's blur
 shows through) with a light edge and sheen, its red as a highlight, more rounded,
 with the clock, calendar title and temperatures in a dot-matrix face, weather pictures and bars drawn as dots
 (`shell/DotIcons.js`), Material icons like Nothing's own Quick Settings (`shell/MaterialIcons.js`; `"solidIcons": true` or false
@@ -251,8 +260,13 @@ sets them for any theme, Settings → Look), round outlined toggles, pill
 buttons, a faint dot grid on the cards and red for the active workspace. A palette may carry a
 `"style"` with its own default `radius` and `opacity`, and `"dots": true` for that look; your own settings still
 win. `"dotGrid": true` (Settings → Look) adds a faint notebook grid of dots on the cards and desktop widgets, in any theme. The lock
-screen follows the theme too (colours, dot-matrix clock, glass cards, and the theme's own wallpaper); it reads the palette from
-`~/.local/share/hazel/palette/`, so it stays Hazel's if the palette is not there. Boot screens and terminal files keep Hazel's colours.
+screen follows the theme too (colours, clock face, cards, and the theme's own wallpaper); it reads the palette from
+`~/.local/share/hazel/palette/`, so it stays Hazel's if the palette is not there. Boot screens keep Hazel's colours.
+"Windows follow the theme" (Settings → Look, `"windowTheme": true`) gives windows NieR's and Phantom's square
+corners, wider gaps and shadow (NieR's soft and dark, Phantom's hard and red), and in every theme lines the windows'
+top and bottom up with the sidebar's cards; set live through `hyprctl eval`. Your
+own corners, shadow and gaps are read from Hyprland first, kept in `state.json`, and put back in the other themes
+or when the switch goes off; your Hyprland config is not changed.
 A theme can have its own wallpaper: in the wallpaper picker, turn on "For <theme>" before choosing
 (`themeWallpapers` in `state.json`). The lock screen uses it for all monitors, as it uses one picture for all.
 
@@ -267,6 +281,13 @@ shell/hazel dnd                # also: caffeine, night, boost
 
 Terminals can match the bar: add `include ~/.local/share/hazel/palette/kitty.conf` at the end of
 `kitty.conf`, and `source-file ~/.local/share/hazel/palette/tmux.conf` to `tmux.conf` before tpm runs.
+To have them follow the theme instead (Settings → Look, "Terminals follow the theme", or `"terminalTheme": true`), include
+`~/.local/state/hazel/kitty.conf` in place of kitty's file, and add `source-file -q ~/.local/state/hazel/tmux.conf`
+after tmux's (still before tpm). The shell writes both for the theme and mode in use (`shell/kitty.py`,
+`shell/tmux.py`) whenever they change, sends kitty a reload signal, and has a running tmux source its file and run
+tpm again, so plugins fill in the status line. kitty's file makes NieR and Phantom solid and leaves other themes'
+opacity to kitty.conf: put your own `background_opacity` before the include, and add `dynamic_background_opacity yes`
+so the change reaches windows that are already open. The lock screen needs nothing: it reads the theme as it changes.
 
 For [Luciole](https://github.com/noctalia-dev/luciole), copy `palette/luciole-colors.toml` to
 `~/.config/luciole/colors.toml`. For Helium or another Chromium browser, open its extensions page, turn on

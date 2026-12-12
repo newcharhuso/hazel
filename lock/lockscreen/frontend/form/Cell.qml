@@ -23,12 +23,13 @@ Item {
     }
 
     Tile {
+        radius: root.theme.cellRadius
         readonly property string mode: root.visual.mode
         color: {
             if (mode === "caretOn" || mode === "caretEnter")
                 return root.theme.orange;
             if (mode === "shape")
-                return root.theme.primary;
+                return root.theme.shapeFill;
             if (mode === "delete" || mode === "errorFill")
                 return root.theme.error;
             if (mode === "successFill")
@@ -69,7 +70,8 @@ Item {
     Rectangle {
         width: 10
         height: 10
-        radius: 5
+        radius: root.theme.own ? 0 : 5
+        rotation: root.theme.phantom ? 45 : 0 // a diamond
         anchors.centerIn: parent
         color: root.visual.mode === "caretOn" ? root.theme.orangeDot : root.theme.primary
         visible: root.visual.mode === "idleDot" || root.visual.mode === "caretOn" || root.visual.mode === "caretOff"

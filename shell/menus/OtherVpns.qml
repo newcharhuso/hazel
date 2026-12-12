@@ -30,7 +30,7 @@ Column {
             readonly property bool mine: modelData.startsWith("nm:") // a NetworkManager one, which can be removed here
             width: root.width
             height: inside.height
-            radius: 10
+            radius: Theme.round(10)
             color: Theme.alpha(Theme.ink, vpn.state === "connected" ? 0.16 : 0.06)
             border.width: 1
             border.color: Theme.alpha(Theme.ink, vpn.state === "connected" ? 0.3 : 0.08)

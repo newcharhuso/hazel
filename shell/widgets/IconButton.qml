@@ -10,16 +10,23 @@ Rectangle {
     property bool prominent: false
     property bool outline: false
     property bool danger: false
-    property color tint: Theme.ink
-    readonly property color content: prominent ? Theme.primaryInk : danger ? Theme.surface : tint
+    // In a row or bar that NieR turns over (see Entry), the button stands on ink.
+    readonly property bool onInk: parent?.inverted === true || parent?.parent?.inverted === true
+    property color tint: onInk ? Theme.turnInk : Theme.ink
+    readonly property bool turned: Theme.turns && mouse.containsMouse && !prominent && !danger // pointed: the other way round
+    readonly property color content: prominent ? (onInk ? Theme.turnFill : Theme.primaryInk) : danger ? Theme.surface
+        : turned ? (onInk ? Theme.turnFill : Theme.turnInk) : tint
     signal clicked
 
-    width: label ? inner.implicitWidth + 20 : 28
+    width: label ? Math.ceil(inner.implicitWidth) + 20 : 28
     height: 28
-    radius: Theme.dotted ? height / 2 : 9
-    color: prominent ? Theme.primary : danger ? Theme.error : (mouse.containsMouse ? Theme.soft : "transparent")
-    border.width: outline ? 1 : 0
-    border.color: Theme.alpha(Theme.ink, 0.22)
+    radius: Theme.round(Theme.dotted ? height / 2 : 9)
+    color: prominent ? (onInk ? Theme.turnInk : Theme.primary) : danger ? Theme.error
+        : turned ? (onInk ? Theme.turnInk : Theme.turnFill) : (mouse.containsMouse ? Theme.soft : "transparent")
+    border.width: outline ? (Theme.phantom ? 2 : 1) : 0
+    border.color: Theme.alpha(tint, Theme.own ? 0.5 : 0.22)
+    rotation: Theme.phantom && (turned || prominent) ? -4 : 0 // Phantom's buttons jump when pointed at
+    Behavior on rotation { NumberAnimation { duration: 160; easing.type: Easing.OutBack; easing.overshoot: 3 } }
     opacity: enabled ? 1 : 0.4
 
     Row {

@@ -45,11 +45,11 @@ Card {
                     readonly property bool adds: !card.bar.compact && index === Apps.model.apps.length
                     readonly property bool running: app !== null && card.open(app)
                     width: card.size; height: card.size
-                    Rectangle { anchors.centerIn: parent; width: 4; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.3); visible: cell.app === null && !cell.adds }
+                    Rectangle { anchors.centerIn: parent; width: 4; height: 4; radius: Theme.round(2); color: Theme.alpha(Theme.ink, 0.3); visible: cell.app === null && !cell.adds }
                     Rectangle {
                         anchors.fill: parent
                         visible: cell.adds
-                        radius: width / 2
+                        radius: Theme.round(width / 2)
                         color: area.containsMouse || card.adding ? Theme.soft : "transparent"
                         border.color: Theme.line
                         Glyph { anchors.centerIn: parent; code: 0xEB0B; size: parent.width * 0.4; color: Theme.alpha(Theme.ink, area.containsMouse ? 1 : 0.55) }
@@ -57,7 +57,7 @@ Card {
                     Rectangle {
                         anchors.fill: parent
                         visible: cell.app !== null
-                        radius: width / 2
+                        radius: Theme.round(width / 2)
                         color: Theme.dotted ? (cell.app?.active ? Theme.glassMore : Theme.glass)
                             : cell.app?.active ? Theme.alpha(Theme.ink, 0.2) : (cell.running ? Theme.soft : "transparent")
                         border.color: Theme.dotted ? "transparent" : cell.running ? Theme.alpha(Theme.ink, 0.32) : Theme.line
@@ -75,7 +75,7 @@ Card {
                         }
                         Rectangle {
                             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 3 }
-                            width: 4; height: 4; radius: 2; color: Theme.dotted ? Theme.secondary : Theme.primary; visible: cell.running
+                            width: 4; height: 4; radius: Theme.round(2); color: Theme.dotted ? Theme.secondary : Theme.primary; visible: cell.running
                         }
                     }
                     MouseArea {
@@ -102,7 +102,7 @@ Card {
         visible: view.interactive
         x: parent.width - 5
         y: view.y + view.visibleArea.yPosition * view.height
-        width: 3; height: view.visibleArea.heightRatio * view.height; radius: 1.5
+        width: 3; height: view.visibleArea.heightRatio * view.height; radius: Theme.round(1.5)
         color: Theme.alpha(Theme.ink, 0.35)
     }
     HoverHandler { id: over }
@@ -112,7 +112,7 @@ Card {
         // In the margin beside the grid, level with its last row.
         x: parent.width - width - 4
         y: view.height - height
-        width: 17; height: 17; radius: width / 2
+        width: 17; height: 17; radius: Theme.round(width / 2)
         color: press.containsMouse || card.adding ? Theme.primary : Theme.soft
         Glyph { anchors.centerIn: parent; code: 0xEB0B; size: 12; color: press.containsMouse || card.adding ? Theme.primaryInk : Theme.ink }
         MouseArea {

@@ -188,8 +188,10 @@ Column {
                 readonly property bool special: busy && found[0] !== -1
                 readonly property color tint: special ? root.colorOf(found[0]) : "transparent"
                 width: parent.cell; height: root.cellHeight
+                Star { visible: Theme.phantom && day.today; anchors.centerIn: parent; width: Math.min(40, parent.width + 6); height: width; rotation: -8; color: Theme.primary }
                 Rectangle {
-                    anchors.centerIn: parent; width: Math.min(32, parent.width - 2); height: Math.min(width, parent.height - 2); radius: 9
+                    visible: !(Theme.phantom && day.today)
+                    anchors.centerIn: parent; width: Math.min(32, parent.width - 2); height: Math.min(width, parent.height - 2); radius: Theme.round(9)
                     color: day.today ? Theme.primary : day.special ? (Theme.dotted ? (area.containsMouse ? Theme.glassMore : Theme.glass) : Theme.alpha(day.tint, area.containsMouse ? 0.45 : 0.3))
                         : area.containsMouse ? Theme.soft : "transparent"
                     opacity: day.value.getMonth() === root.month.getMonth() || day.today ? 1 : 0.5
@@ -199,6 +201,8 @@ Column {
                 Label {
                     anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: !day.busy ? 0 : root.mini ? -1.5 : -2 }
                     text: day.value.getDate()
+                    rotation: Theme.phantom && day.today ? -8 : 0
+                    font.family: Theme.phantom && day.today ? Theme.display : Theme.font
                     font.pixelSize: root.mini ? 11 : 12
                     color: day.today ? Theme.primaryInk : day.value.getMonth() === root.month.getMonth() ? Theme.ink : Theme.alpha(Theme.ink, 0.35)
                 }
@@ -210,7 +214,7 @@ Column {
                         model: day.found.slice(0, 3)
                         Rectangle {
                             required property int modelData
-                            width: root.mini ? 3 : 4; height: width; radius: width / 2
+                            width: root.mini ? 3 : 4; height: width; radius: Theme.round(width / 2)
                             color: day.today ? Theme.primaryInk : root.colorOf(modelData)
                         }
                     }
@@ -323,7 +327,7 @@ Column {
             visible: under.interactive
             anchors.right: parent.right
             y: under.visibleArea.yPosition * parent.height
-            width: 3; height: under.visibleArea.heightRatio * parent.height; radius: 1.5
+            width: 3; height: under.visibleArea.heightRatio * parent.height; radius: Theme.round(1.5)
             color: Theme.alpha(Theme.ink, 0.35)
         }
     }

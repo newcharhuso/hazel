@@ -155,7 +155,7 @@ Menu {
                     detail: row.thread.preview
                     mark: row.thread.unread ? Theme.primary : "transparent"
                     onClicked: menu.open(row.thread)
-                    Label { visible: row.thread.when > 0; rightPadding: 4; text: menu.stamp(row.thread.when); font.pixelSize: 9; color: Theme.faded }
+                    Label { visible: row.thread.when > 0; rightPadding: 4; text: menu.stamp(row.thread.when); font.pixelSize: 9; color: parent.parent.quiet }
                 }
             }
         }
@@ -196,7 +196,7 @@ Menu {
                     x: one.message.mine ? one.width - width : 0
                     width: body.width + 20
                     height: body.height + 14
-                    radius: 11
+                    radius: Theme.round(11)
                     color: one.message.mine ? Theme.alpha(Theme.primary, 0.2) : Theme.soft
                     border.width: one.bad ? 1 : 0
                     border.color: Theme.error

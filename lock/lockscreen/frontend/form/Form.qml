@@ -85,14 +85,14 @@ Item {
                     : root.displayPhase === "revealIn" ? Layout.revealFade(root.elapsedMs, root.fadeRanks[index]) : 1
                 Behavior on x { enabled: root.displayPhase === "revealed"; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                 Behavior on y { enabled: root.displayPhase === "revealed"; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                Tile { color: root.theme.surface; border.width: 1; border.color: root.theme.line }
+                Tile { radius: root.theme.cellRadius; color: root.theme.surface; border.width: 1; border.color: root.theme.line }
                 Text {
                     renderType: Text.CurveRendering
                     objectName: "revealedText" + character.index
                     anchors.centerIn: parent
                     text: root.revealContentVisible ? root.revealText.charAt(character.index) : ""
                     color: root.theme.ink
-                    font.family: root.theme.displayFont; font.styleName: "Book"; font.pixelSize: 20
+                    font.family: root.theme.displayFont; font.styleName: root.theme.own ? "" : "Book"; font.pixelSize: 20
                 }
             }
         }
@@ -104,7 +104,7 @@ Item {
             color: "transparent"
             opacity: root.displayPhase === "revealIn" ? Layout.revealFade(root.elapsedMs, 10)
                 : root.displayPhase === "revealOut" ? 1 - Layout.progress(root.elapsedMs, 40, 120) : 1
-            Tile { color: root.theme.orange }
+            Tile { radius: root.theme.cellRadius; color: root.theme.orange }
             VectorImage {
                 preferredRendererType: VectorImage.CurveRenderer
                 anchors.centerIn: parent

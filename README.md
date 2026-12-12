@@ -15,8 +15,9 @@ MP4, 5 MB, with stand-in data).
 - A sidebar that is full on an empty workspace and folds to a narrow one when a window is tiled.
 - A control center, and menus for apps, network, Bluetooth, sound, displays, calendar, phone and more.
 - Notifications, wallpaper, idle handling, the password prompt for permissions, and a download list that also shows Steam and Heroic games.
-- Desktop widgets, added by right clicking the desktop: a table that shows and edits a CSV or Excel file or a [Google Sheet](docs/details.md#google-sheets), and sticky notes.
+- Desktop widgets, added by right clicking the desktop: a table that shows and edits a CSV or Excel file or a [Google Sheet](docs/details.md#google-sheets), sticky notes and the phone (KDE Connect) menu.
 - A lock screen with a password field of rounded cells, and optional [boot screens](docs/boot.md) to match.
+- Four [themes](#themes) that the lock screen, kitty, tmux and the windows can follow.
 
 ## Requirements
 
@@ -106,6 +107,18 @@ dofile("/path/to/hazel/hypr/hazel-shell.lua")
 | `SUPER+Escape` | session menu |
 | `SUPER+0` | CPU boost, only where `ppd-noboost.service` exists |
 
+## Themes
+
+Picked in Settings → Look. **Hazel** is warm and see-through; **Nothing** is black and white glass with dot-matrix
+numbers; **NieR** is paper and ink with square panels, typed headings and a light and a dark mode; **Phantom** is
+red, black and white with crooked slabs, cut-out letters and snappy menus. Each has its own animations. Two switches
+let more follow the theme: "Terminals follow the theme" (kitty and tmux) and "Windows follow the theme" (corners,
+gaps and shadows in Hyprland, your own values back when it is off). [More in the details](docs/details.md#commands-and-themes).
+
+![The sidebar and its Session menu in Hazel, Nothing, NieR light, NieR dark and Phantom](media/themes.jpg)
+
+![The lock screen in the same five looks](media/themes-lock.jpg)
+
 ## Settings
 
 The gear in the control center changes the sidebar's cards and looks, the clock, calendars, weather, and
@@ -145,7 +158,10 @@ license of the Linux kernel. Two parts keep their own:
   [pond-interface](https://github.com/bflycomputer/pond-interface). It stays under pond's
   [BSD 3-Clause license](lock/LICENSE), Copyright (c) 2026 Butterfly Interaction Inc.;
   [what comes from where](lock/NOTICE.md).
-- The [Tabler](https://tabler.io/icons) icons in `shell/fonts/` are [MIT](shell/fonts/tabler-icons-license.txt); the [Doto](https://github.com/oliverlalan/Doto) font there is [SIL OFL](shell/fonts/OFL-Doto.txt) and the [Material Icons](https://github.com/google/material-design-icons) font is [Apache 2.0](shell/fonts/material-icons-license.txt).
+- The [Tabler](https://tabler.io/icons) icons in `shell/fonts/` are [MIT](shell/fonts/tabler-icons-license.txt); the [Doto](https://github.com/oliverlalan/Doto) font there is [SIL OFL](shell/fonts/OFL-Doto.txt) and the [Material Icons](https://github.com/google/material-design-icons) font is [Apache 2.0](shell/fonts/material-icons-license.txt). `NierSans.ttf` is a Latin, Greek and Cyrillic cut of
+  [M PLUS 1](https://github.com/coz-m/MPLUS_FONTS), [SIL OFL](shell/fonts/OFL-MPLUS1.txt). `Phantom*.ttf` are cuts of
+  [Noto Sans and Noto Serif](https://github.com/notofonts/latin-greek-cyrillic), [SIL OFL](shell/fonts/OFL-Noto.txt).
+  NieR:Automata belongs to Square Enix and Persona 5 to Atlus; the themes only take after their menus.
 
 The wallpaper in the pictures is Frederic Edwin Church's *Twilight in the Wilderness* (1860), from the
 [Cleveland Museum of Art](https://www.clevelandart.org/art/1965.233)'s open access collection (CC0).

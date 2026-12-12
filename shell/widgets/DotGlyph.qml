@@ -22,7 +22,7 @@ Item {
             readonly property int col: index % root.across
             visible: (root.rows[row] ?? "").charAt(col) === "X"
             x: col * root.step + root.step * 0.09; y: row * root.step + root.step * 0.09
-            width: root.step * 0.82; height: width; radius: width / 2
+            width: root.step * 0.82; height: width; radius: Theme.round(width / 2)
             color: root.color
         }
     }

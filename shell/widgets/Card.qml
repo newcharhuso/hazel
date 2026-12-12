@@ -18,15 +18,19 @@ Item {
     width: parent ? parent.width : 0
     implicitHeight: body.childrenRect.height + 2 * padding
 
+    // NieR's panels throw a hard shadow.
+    Rectangle { x: 3; y: 3; width: parent.width; height: parent.height; color: "#38000000"; visible: Theme.nier && !root.hosted }
     Rectangle {
         anchors.fill: parent
         radius: Theme.radius
         color: Theme.card
         border.color: Theme.line
         border.width: 1
-        visible: !root.hosted
+        visible: !root.hosted && !Theme.phantom
     }
-    DotGrid { visible: Config.values.dotGrid === true && !root.hosted }
+    Slab { visible: Theme.phantom && !root.hosted }
+    DotGrid { visible: Config.values.dotGrid === true && !Theme.own && !root.hosted }
+    NierPaper { visible: Theme.nier && !root.hosted }
     Item {
         id: body
         x: 0

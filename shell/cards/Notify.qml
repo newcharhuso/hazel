@@ -17,7 +17,7 @@ Card {
             anchors.centerIn: parent
             spacing: 8
             Glyph { anchors.verticalCenter: parent.verticalCenter; code: Notices.unread ? 0xED07 : 0xEA35; size: 16; color: Notices.unread ? Theme.primary : Theme.ink }
-            Label { anchors.verticalCenter: parent.verticalCenter; text: "Notifications"; font.family: Theme.display; font.pixelSize: card.slim ? 12 : Theme.dotted ? 16 : 12; font.weight: Theme.dotted ? Font.Bold : Font.DemiBold }
+            Label { anchors.verticalCenter: parent.verticalCenter; text: "Notifications"; font.capitalization: Theme.own ? Font.AllUppercase : Font.MixedCase; font.letterSpacing: Theme.own ? 1.5 : 0; font.family: Theme.display; font.pixelSize: card.slim ? 12 : Theme.dotted ? 16 : 12; font.weight: Theme.dotted ? Font.Bold : Font.DemiBold }
         }
         // Beside the row, not in it, so a new count never moves the bell and the word.
         Badge { anchors { left: row.right; leftMargin: 8; verticalCenter: parent.verticalCenter } count: Notices.unread }

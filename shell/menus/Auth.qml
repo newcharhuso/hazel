@@ -46,7 +46,7 @@ Menu {
         }
     }
     Rectangle {
-        width: parent.width; height: 38; radius: 10; color: Theme.soft
+        width: parent.width; height: 38; radius: Theme.round(10); color: Theme.soft
         TextInput {
             id: field
             x: 12; width: parent.width - 24

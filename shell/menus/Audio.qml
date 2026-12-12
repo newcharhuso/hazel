@@ -39,7 +39,7 @@ Menu {
             Label { anchors.verticalCenter: parent.verticalCenter; width: 40; horizontalAlignment: Text.AlignRight; text: Math.round((volume.node?.audio?.volume ?? 0) * 100) + "%"; font.pixelSize: 11 }
         }
     }
-    component Heading: Label { topPadding: 6; font.pixelSize: 11; color: Theme.faded; font.capitalization: Theme.dotted ? Font.AllUppercase : Font.MixedCase }
+    component Heading: Label { topPadding: 6; font.pixelSize: 11; color: Theme.faded; font.capitalization: Theme.dotted || Theme.own ? Font.AllUppercase : Font.MixedCase; font.letterSpacing: Theme.own ? 1.5 : 0 }
 
     Volume { node: Pipewire.defaultAudioSink; caption: "Output" }
     Volume { node: Pipewire.defaultAudioSource; caption: "Microphone"; code: 0xEAF0 }

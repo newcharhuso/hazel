@@ -87,7 +87,7 @@ Menu {
         signal clicked
         width: Math.floor((menu.column - 12) / 3)
         height: menu.tile
-        radius: 13
+        radius: Theme.round(13)
         color: on ? Theme.primary : Theme.alpha(Theme.ink, area.containsMouse ? 0.13 : 0.07)
         border.width: 1
         border.color: Theme.alpha(Theme.ink, 0.1)
@@ -241,7 +241,7 @@ Menu {
             enabled: menu.page !== ""
             opacity: Math.max(0, (menu.reveal - 0.25) / 0.75)
             transform: Translate { x: 36 * (1 - menu.reveal) }
-            radius: 13
+            radius: Theme.round(13)
             color: Theme.alpha(Theme.ink, 0.04)
             border.width: 1
             border.color: Theme.alpha(Theme.ink, 0.1)
@@ -297,12 +297,12 @@ Menu {
         visible: menu.player !== null
         width: parent.width
         height: 72
-        radius: 12
+        radius: Theme.round(12)
         color: Theme.alpha(Theme.ink, opener.containsMouse ? 0.11 : 0.06)
         border.width: 1
         border.color: Theme.alpha(Theme.ink, 0.08)
         MouseArea { id: opener; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: menu.show("media") }
-        Art { id: cover; x: 8; anchors.verticalCenter: parent.verticalCenter; size: 56; radius: 9; player: menu.player }
+        Art { id: cover; x: 8; anchors.verticalCenter: parent.verticalCenter; size: 56; radius: Theme.round(9); player: menu.player }
         Column {
             x: cover.x + cover.width + 11
             width: parent.width - x - controls.width - 14

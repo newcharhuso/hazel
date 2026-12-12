@@ -60,6 +60,61 @@ Singleton {
     }
     Component.onCompleted: blur()
 
+    // "windowTheme": the windows' corners, shadow and gaps follow the theme. In every theme their top and bottom line
+    // up with the sidebar's cards (`edge`, as in Bar). NieR and Phantom are square and stand further apart: NieR's
+    // windows throw its soft dark shadow, Phantom's a hard red one; the others keep the user's own look. The user's own values are read from Hyprland before the
+    // first change, kept in the state file (the shell may restart meanwhile), and put back for the other themes or
+    // when the switch goes off. A reload of the user's config brings back their values: they are read again then.
+    readonly property string windowLook: Config.values.windowTheme !== true ? ""
+        : Theme.file.dark === undefined ? "wait" // the palette is not read yet
+        : Theme.phantom ? "phantom" : Theme.nier ? "nier" : "plain"
+    readonly property int edge: 10 // how far Bar's cards stand from the screen's top and bottom
+    onWindowLookChanged: dress()
+    Connections { target: Store; function onReadyChanged() { root.dress(); } }
+    function dress() {
+        if (!Store.ready || windowLook === "wait" || own.running) return;
+        if (windowLook === "") {
+            if (Store.windowsOwn) { setWindows(Store.windowsOwn); Store.windowsOwn = null; Store.save(); }
+        } else if (Store.windowsOwn?.gapsIn) setWindows(look(windowLook));
+        else own.running = true; // then dresses them (kept from before gaps were part of it: only the gaps are read)
+    }
+    function look(kind) {
+        const own = Store.windowsOwn;
+        if (kind === "plain") return Object.assign({}, own, { gapsOut: [edge, own.gapsOut[1], edge, own.gapsOut[3]] });
+        const gaps = { gapsIn: [8, 8, 8, 8], gapsOut: [edge, 18, edge, 18] };
+        return Object.assign(kind === "phantom" ? { rounding: 0, enabled: true, sharp: true, offset: [7, 8], range: 2, power: 1, color: "ffe60012" }
+            : { rounding: 0, enabled: true, sharp: true, offset: [4, 4], range: 1, power: 1, color: "38000000" }, gaps);
+    }
+    function setWindows(v) {
+        const side = g => `{ top = ${Math.round(g[0])}, right = ${Math.round(g[1])}, bottom = ${Math.round(g[2])}, left = ${Math.round(g[3])} }`;
+        const gaps = v.gapsIn?.length === 4 && v.gapsOut?.length === 4 ? `general = { gaps_in = ${side(v.gapsIn)}, gaps_out = ${side(v.gapsOut)} }, ` : "";
+        Quickshell.execDetached(["hyprctl", "eval", `hl.config({ ${gaps}decoration = { rounding = ${Math.round(v.rounding)}, shadow = { enabled = ${!!v.enabled}, `
+            + `sharp = ${!!v.sharp}, offset = { ${Math.round(v.offset[0])}, ${Math.round(v.offset[1])} }, range = ${Math.round(v.range)}, `
+            + `render_power = ${Math.round(v.power)}, color = 0x${/^[0-9a-fA-F]{8}$/.test(v.color) ? v.color : "ee1a1a1a"} } } })`]);
+    }
+    // Reads the user's own corners and shadow, the options separated by a record separator.
+    Process {
+        id: own
+        command: ["sh", "-c", "for o in rounding shadow:enabled shadow:sharp shadow:offset shadow:range shadow:render_power shadow:color; do hyprctl -j getoption decoration:$o; printf '\\036'; done; for o in gaps_in gaps_out; do hyprctl -j getoption general:$o; printf '\\036'; done"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const p = text.split("\u001e").filter(s => s.trim()).map(s => JSON.parse(s));
+                    if (p.length !== 9) throw new Error("expected nine options");
+                    const gap = o => String(o.css ?? "").trim().split(/\s+/).map(Number);
+                    const read = { rounding: p[0].int, enabled: p[1].bool, sharp: p[2].bool, offset: p[3].vec2, range: p[4].int,
+                        power: p[5].int, color: String(p[6].gradient ?? "").split(" ")[0], gapsIn: gap(p[7]), gapsOut: gap(p[8]) };
+                    if (read.gapsIn.length !== 4 || read.gapsOut.length !== 4 || read.gapsIn.concat(read.gapsOut).some(isNaN)) throw new Error("gaps unreadable");
+                    // Saved before gaps were part of the look: the rest on screen is the theme's, so only the gaps are new.
+                    const kept = Store.windowsOwn;
+                    Store.windowsOwn = kept ? Object.assign({}, kept, { gapsIn: read.gapsIn, gapsOut: read.gapsOut }) : read;
+                    Store.save();
+                    Qt.callLater(root.dress);
+                } catch (e) { console.warn("Window look:", e); }
+            }
+        }
+    }
+
     Process {
         id: query
         running: true
@@ -81,7 +136,11 @@ Singleton {
     Connections {
         target: Hyprland
         function onRawEvent(event) {
-            if (event.name === "configreloaded") root.blur();
+            if (event.name === "configreloaded") {
+                root.blur();
+                // The user's values are back: read them again and dress the windows once more.
+                if (Store.windowsOwn && root.windowLook !== "" && root.windowLook !== "wait") { Store.windowsOwn = null; root.dress(); }
+            }
             // Only the address of a newly focused window matters: "activewindow" repeats on every title change.
             if (event.name === "activewindow" || (event.name === "activewindowv2" && "0x" + event.data === root.active)) return;
             if (/^(openwindow|closewindow|movewindow|workspace|focusedmon|changefloating|activespecial|activewindowv2|monitor|fullscreen|createworkspace|destroyworkspace|moveworkspace|pin)/.test(event.name))

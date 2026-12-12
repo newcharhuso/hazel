@@ -91,7 +91,7 @@ Menu {
     Item {
         width: parent.width; height: 40
         Rectangle {
-            width: 40; height: 40; radius: 10; color: Theme.alpha(Theme.primary, 0.16)
+            width: 40; height: 40; radius: Theme.round(10); color: Theme.alpha(Theme.primary, 0.16)
             Glyph { anchors.centerIn: parent; code: menu.item?.checking ? 0xF226 : menu.torrent ? 0xEAE3 : 0xEA96; size: 20; color: Theme.primary }
         }
         Column {
@@ -102,7 +102,7 @@ Menu {
         Label { anchors { right: parent.right; verticalCenter: parent.verticalCenter } visible: Downloads.pending.length > 1; text: "1 of " + Downloads.pending.length; font.pixelSize: 11; font.bold: true; color: Theme.tertiary }
     }
     Rectangle {
-        width: parent.width; height: card.implicitHeight + 24; radius: 10; color: Theme.cell
+        width: parent.width; height: card.implicitHeight + 24; radius: Theme.round(10); color: Theme.cell
         border.width: Theme.dotted ? 1 : 0; border.color: Theme.cellEdge
         Column {
             id: card
@@ -145,9 +145,9 @@ Menu {
             width: ListView.view.width; height: 28
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { const next = Object.assign({}, menu.skipped); next[line.file.index] = line.on; menu.skipped = next; } }
             Rectangle {
-                x: 8; anchors.verticalCenter: parent.verticalCenter; width: 32; height: 18; radius: 9
+                x: 8; anchors.verticalCenter: parent.verticalCenter; width: 32; height: 18; radius: Theme.round(9)
                 color: line.on ? Theme.primary : Theme.soft
-                Rectangle { x: line.on ? 16 : 2; y: 2; width: 14; height: 14; radius: 7; color: line.on ? Theme.primaryInk : Theme.faded; Behavior on x { NumberAnimation { duration: 90 } } }
+                Rectangle { x: line.on ? 16 : 2; y: 2; width: 14; height: 14; radius: Theme.round(7); color: line.on ? Theme.primaryInk : Theme.faded; Behavior on x { NumberAnimation { duration: 90 } } }
             }
             Label { x: 48; width: parent.width - x - bulk.width - 14; anchors.verticalCenter: parent.verticalCenter; text: line.file.path; elide: Text.ElideMiddle; font.pixelSize: 12; color: line.on ? Theme.ink : Theme.faded }
             Label { id: bulk; anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter } text: Downloads.bytes(line.file.size); font.pixelSize: 11; color: Theme.faded }
@@ -157,7 +157,7 @@ Menu {
     // ---- where it goes
     Note { topPadding: 4; text: "Save to"; font.bold: true }
     Rectangle {
-        width: parent.width; height: 34; radius: 10; color: Theme.soft
+        width: parent.width; height: 34; radius: Theme.round(10); color: Theme.soft
         TextInput {
             id: field
             x: 11; width: parent.width - 22
@@ -183,7 +183,7 @@ Menu {
                 id: hint
                 required property string modelData
                 required property int index
-                width: parent.width; height: 28; radius: 8
+                width: parent.width; height: 28; radius: Theme.round(8)
                 color: Theme.alpha(Theme.ink, near.containsMouse ? 0.11 : 0.05)
                 MouseArea { id: near; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: menu.pick(hint.modelData) }
                 Glyph { x: 9; anchors.verticalCenter: parent.verticalCenter; code: 0xEAAD; size: 13; color: hint.index === 0 ? Theme.primary : Theme.faded }

@@ -7,7 +7,7 @@ ClippingRectangle {
     id: root
     property var player: null
     property int size: 46
-    width: size; height: size; radius: 7
+    width: size; height: size; radius: Theme.round(7)
     color: Theme.soft
     Image {
         id: cover

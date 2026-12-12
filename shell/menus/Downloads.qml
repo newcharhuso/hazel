@@ -75,14 +75,14 @@ Menu {
         default property alias content: inner.data
         width: parent.width
         height: inner.implicitHeight + 20
-        radius: 10
+        radius: Theme.round(10)
         color: Theme.cell
         border.width: Theme.dotted ? 1 : 0; border.color: Theme.cellEdge
         Column { id: inner; x: 10; y: 10; width: parent.width - 20; spacing: 7 }
     }
     component Badge: Rectangle {
         property string text: ""
-        width: word.implicitWidth + 12; height: 18; radius: 6
+        width: word.implicitWidth + 12; height: 18; radius: Theme.round(6)
         color: Theme.alpha(Theme.tertiary, 0.18)
         Label { id: word; anchors.centerIn: parent; text: parent.text; font.pixelSize: 10; font.bold: true; color: Theme.tertiary }
     }
@@ -92,7 +92,7 @@ Menu {
         default property alias answers: row.data
         width: parent.width
         height: inside.implicitHeight + 16
-        radius: 8
+        radius: Theme.round(8)
         color: Theme.alpha(Theme.error, 0.08)
         border.color: Theme.alpha(Theme.error, 0.35)
         Column {
@@ -106,7 +106,7 @@ Menu {
         id: link
         property string hint: ""
         signal entered(string url)
-        width: parent.width; height: 32; radius: 9; color: Theme.soft
+        width: parent.width; height: 32; radius: Theme.round(9); color: Theme.soft
         TextInput {
             id: input
             x: 10; width: parent.width - 20
@@ -210,7 +210,7 @@ Menu {
                 readonly property bool torrent: item.source === "bt"
                 width: parent.width
                 height: ask.implicitHeight + 20
-                radius: 10
+                radius: Theme.round(10)
                 color: Theme.alpha(Theme.tertiary, 0.12)
                 border.color: Theme.alpha(Theme.tertiary, 0.4)
                 Column {
@@ -330,7 +330,7 @@ Menu {
                 readonly property var item: menu.byGid(Downloads.failed, modelData)
                 width: parent.width
                 height: fault.implicitHeight + 12
-                radius: 8
+                radius: Theme.round(8)
                 color: Theme.alpha(Theme.error, 0.1)
                 Column {
                     id: fault
@@ -385,7 +385,7 @@ Menu {
                 width: parent.width
                 spacing: 4
                 Rectangle {
-                    width: parent.width; height: 42; radius: 8
+                    width: parent.width; height: 42; radius: Theme.round(8)
                     color: over.containsMouse ? Theme.soft : "transparent"
                     MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { menu.openPath(done.item); menu.bar.close(); } }
                     Glyph { x: 10; anchors.verticalCenter: parent.verticalCenter; code: 0xEA67; size: 15; color: Theme.primary }
@@ -415,7 +415,7 @@ Menu {
         // Live traffic of the whole system: a minute of bars, download above the line and upload below.
         Rectangle {
             visible: menu.net !== null && Downloads.engine && Downloads.ui.show_network !== false
-            width: parent.width; height: 52; radius: 8
+            width: parent.width; height: 52; radius: Theme.round(8)
             color: Theme.cell
             border.width: Theme.dotted ? 1 : 0; border.color: Theme.cellEdge
             Row {

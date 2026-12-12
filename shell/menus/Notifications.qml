@@ -24,7 +24,7 @@ Menu {
             readonly property var opener: Notices.opener(live)
             width: parent.width
             height: text.implicitHeight + 16
-            radius: 10
+            radius: Theme.round(10)
             color: Theme.alpha(Theme.ink, opener && area.containsMouse ? 0.11 : 0.06)
             border.color: Theme.alpha(Theme.ink, 0.08)
             MouseArea {

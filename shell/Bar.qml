@@ -166,9 +166,11 @@ PanelWindow {
             layer.enabled: Config.supersample(bar.screen)
             layer.smooth: true
             layer.textureSize: Qt.size(width * 2, height * 2)
-            radius: 12
-            color: Theme.veil(0.27)
-            border.color: Theme.line
+            radius: Theme.round(12)
+            color: Theme.phantom ? "transparent" : Theme.veil(0.27)
+            border.color: Theme.phantom ? "transparent" : Theme.line
+            NierPaper { rules: false }
+            Slab { lean: 3; drop: 4; dots: false; fill: Theme.veil(0.27) }
             Column {
                 id: tipColumn
                 x: 12; y: 9
@@ -242,6 +244,17 @@ PanelWindow {
         }
         FrameAnimation { running: bar.menuCard !== null; onTriggered: geometry.update() }
 
+        // Phantom's menus throw a hard red shadow.
+        Shape {
+            visible: bar.menuCard !== null && Theme.phantom
+            anchors.fill: parent
+            transform: [Scale { origin.x: root.width / 2; xScale: bar.right ? -1 : 1 }, Translate { x: 6; y: 7 }]
+            ShapePath {
+                fillColor: Theme.primary
+                strokeColor: "transparent"
+                PathSvg { path: outline.path }
+            }
+        }
         Shape {
             visible: bar.menuCard !== null
             anchors.fill: parent
@@ -249,11 +262,12 @@ PanelWindow {
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 fillColor: Theme.panel
-                strokeColor: Theme.line
-                strokeWidth: 1
+                strokeColor: Theme.phantom ? Theme.ink : Theme.line
+                strokeWidth: Theme.phantom ? 2 : 1
                 PathSvg {
+                    id: outline
                     path: bar.menuCard ? Outline.path(10, geometry.edge, geometry.edge + geometry.width * geometry.g,
-                        geometry.drawnTop, geometry.drawnBottom, geometry.panelTop, geometry.panelBottom, 14, Theme.radius) : ""
+                        geometry.drawnTop, geometry.drawnBottom, geometry.panelTop, geometry.panelBottom, Theme.round(14), Theme.radius) : ""
                 }
             }
         }
@@ -266,6 +280,8 @@ PanelWindow {
             visible: bar.menuCard !== null
             clip: true
             MouseArea { anchors.fill: parent }
+            NierPaper {}
+            Halftone {}
             MenuHost {
                 id: menu
                 bar: bar

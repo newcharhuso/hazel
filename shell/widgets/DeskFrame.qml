@@ -29,15 +29,21 @@ Rectangle {
         y = Math.round(Math.max(0, Math.min(py, parent.height - height)));
     }
 
-    radius: Theme.dotted ? Theme.radius : 14 // the Nothing look rounds them like the cards
-    color: Theme.card // as see-through as the sidebar's cards
-    border.width: 1
+    radius: Theme.round(Theme.dotted ? Theme.radius : 14) // the Nothing look rounds them like the cards
+    color: Theme.phantom ? "transparent" : Theme.card // as see-through as the sidebar's cards
+    border.width: Theme.phantom ? 0 : 1
     border.color: sizing ? Theme.alpha(Theme.primary, 0.8) : Theme.line
 
-    DotGrid { rounding: root.radius }
+    Rectangle { visible: Theme.nier; x: 4; y: 4; width: parent.width; height: parent.height; z: -1; color: "#38000000" }
+    DotGrid { rounding: root.radius; visible: Config.values.dotGrid === true && !Theme.own }
+    NierPaper { rules: false }
+    Slab { lean: 4 }
     Item {
         id: bar
         width: parent.width; height: 36
+        // NieR's windows are headed by a strip of ink, Phantom's by a red slash.
+        Rectangle { visible: Theme.turns; anchors.fill: parent; anchors.margins: Theme.phantom ? 5 : 0; color: Theme.turnFill
+            transform: Matrix4x4 { matrix: Theme.phantom ? Qt.matrix4x4(1, -0.15, 0, 3, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) : Qt.matrix4x4() } }
         MouseArea {
             id: mover
             anchors.fill: parent
@@ -54,10 +60,11 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
             clip: true
-            Label { id: name; width: Math.min(implicitWidth, parent.width); text: root.title; font.pixelSize: 12; font.bold: true }
-            Label { anchors.baseline: name.baseline; text: root.note; font.pixelSize: 10; color: Theme.faded; visible: parent.width - name.width - 8 >= implicitWidth }
+            Label { id: name; width: Math.min(implicitWidth, parent.width); text: root.title; font.pixelSize: 12; font.bold: true; color: Theme.turns ? Theme.turnInk : Theme.ink }
+            Label { anchors.baseline: name.baseline; text: root.note; font.pixelSize: 10; color: Theme.turns ? Theme.alpha(Theme.turnInk, 0.8) : Theme.faded; visible: parent.width - name.width - 8 >= implicitWidth }
         }
         Row {
+            readonly property bool inverted: Theme.turns // its buttons stand on the strip
             anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
             spacing: 2
             Row { id: tools; spacing: 2 }

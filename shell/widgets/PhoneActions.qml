@@ -43,7 +43,7 @@ Column {
         property int beside: 1 // buttons in its row
         width: (root.width - 6 * (beside - 1)) / beside
         height: root.tall
-        radius: 12
+        radius: Theme.round(12)
         color: Theme.alpha(Theme.ink, area.containsMouse ? 0.13 : 0.07)
         border.width: 1
         border.color: Theme.alpha(Theme.ink, 0.1)

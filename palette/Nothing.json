@@ -21,6 +21,34 @@
     "mSurfaceVariant": "#2a2a2a",
     "mOnSurfaceVariant": "#999999",
     "mOutline": "#3a3a3a",
-    "mShadow": "#000000"
+    "mShadow": "#000000",
+    "terminal": {
+      "background": "#212121",
+      "foreground": "#eaeaea",
+      "cursor": "#d71921",
+      "cursorText": "#ffffff",
+      "selectionBg": "#3a3a3a",
+      "selectionFg": "#ffffff",
+      "normal": {
+        "black": "#2a2a2a",
+        "red": "#d71921",
+        "green": "#c9c9c9",
+        "yellow": "#e0e0e0",
+        "blue": "#b0b0b0",
+        "magenta": "#d9d9d9",
+        "cyan": "#bdbdbd",
+        "white": "#cfcfcf"
+      },
+      "bright": {
+        "black": "#6a6a6a",
+        "red": "#ff4a52",
+        "green": "#e8e8e8",
+        "yellow": "#ffffff",
+        "blue": "#d0d0d0",
+        "magenta": "#eeeeee",
+        "cyan": "#dedede",
+        "white": "#ffffff"
+      }
+    }
   }
 }

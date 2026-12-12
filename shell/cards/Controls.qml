@@ -36,7 +36,7 @@ Card {
             Rectangle {
                 anchors { right: parent.right; top: parent.top; topMargin: 2 }
                 visible: Tunnels.badge
-                width: 13; height: 13; radius: 7
+                width: 13; height: 13; radius: Theme.round(7)
                 color: Tunnels.connected ? Theme.primary : Tunnels.busy ? Theme.secondary : Theme.error
                 Glyph { anchors.centerIn: parent; code: Tunnels.connected ? 0xEB22 : 0xECF8; size: 10; color: Theme.surface }
             }

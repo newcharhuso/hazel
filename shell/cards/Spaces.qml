@@ -25,7 +25,7 @@ Card {
                     anchors.centerIn: parent
                     width: card.bar.compact || !space.modelData.active ? 7 : 18
                     height: !card.bar.compact || !space.modelData.active ? 7 : 18
-                    radius: 4
+                    radius: Theme.round(4)
                     color: space.modelData.active ? (Theme.dotted ? Theme.secondary : Theme.primary) : Theme.alpha(Theme.ink, space.modelData.used ? 0.65 : 0.2)
                     Behavior on width { NumberAnimation { duration: 180 } }
                     Behavior on height { NumberAnimation { duration: 180 } }

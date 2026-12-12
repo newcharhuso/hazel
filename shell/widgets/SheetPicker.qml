@@ -103,7 +103,7 @@ DeskFrame {
         delegate: Rectangle {
             id: line
             required property var modelData
-            width: ListView.view.width; height: 28; radius: 7
+            width: ListView.view.width; height: 28; radius: Theme.round(7)
             color: over.containsMouse ? Theme.soft : "transparent"
             Label { x: 8; width: parent.width - 16; anchors.verticalCenter: parent.verticalCenter; text: line.modelData.name; elide: Text.ElideRight; font.pixelSize: 12 }
             MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: card.chosen(line.modelData.id) }
@@ -133,7 +133,7 @@ DeskFrame {
             Rectangle {
                 visible: card.editing
                 anchors { left: parent.left; right: confirm.left; rightMargin: 6; top: parent.top; bottom: parent.bottom }
-                radius: 9; color: Theme.surface
+                radius: Theme.round(9); color: Theme.surface
                 border.width: 1; border.color: Theme.primary
                 TextInput {
                     id: field

@@ -16,7 +16,7 @@ Rectangle {
     onOpenChanged: if (!open) choosing = false
 
     height: inside.height
-    radius: 10
+    radius: Theme.round(10)
     color: Theme.alpha(Theme.ink, Vpn.connected ? 0.16 : 0.06)
     border.width: 1
     border.color: Theme.alpha(Theme.ink, Vpn.connected ? 0.3 : 0.08)
@@ -59,7 +59,7 @@ Rectangle {
                 spacing: 4
                 visible: root.choosing
                 Rectangle {
-                    width: parent.width; height: 32; radius: 9; color: Theme.soft
+                    width: parent.width; height: 32; radius: Theme.round(9); color: Theme.soft
                     TextInput {
                         id: search
                         x: 10; width: parent.width - 20

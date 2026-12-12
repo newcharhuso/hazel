@@ -28,7 +28,12 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        visible: picture.status !== Image.Ready
+        visible: picture.status !== Image.Ready && root.theme?.nier === true
+        color: root.theme?.background ?? "black"
+    }
+    Rectangle {
+        anchors.fill: parent
+        visible: picture.status !== Image.Ready && root.theme?.nier !== true
         gradient: Gradient {
             GradientStop { position: 0; color: "#1c1a0c" }
             GradientStop { position: 0.7; color: "#4a2f1d" }

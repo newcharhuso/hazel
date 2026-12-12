@@ -68,7 +68,7 @@ Menu {
                 required property string modelData
                 width: (menu.view.width - 8) / 2
                 height: width * 0.62
-                radius: 10
+                radius: Theme.round(10)
                 color: Theme.soft
                 border.width: menu.current === modelData ? 2 : 0
                 border.color: Theme.primary

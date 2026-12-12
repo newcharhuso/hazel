@@ -38,7 +38,7 @@ Menu {
             title: waiting ? "Again to " + modelData.title.toLowerCase() : modelData.title
             readonly property bool waiting: menu.armed === modelData.title
             selected: waiting || menu.cursor === index
-            Label { rightPadding: 6; text: index + 1; font.pixelSize: 11; color: Theme.faded }
+            Label { rightPadding: 6; text: index + 1; font.pixelSize: 11; color: parent.parent.quiet }
             onClicked: {
                 if (modelData.confirm && !waiting) { menu.armed = modelData.title; return; }
                 Quickshell.execDetached(modelData.cmd);

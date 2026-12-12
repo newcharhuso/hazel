@@ -6,9 +6,10 @@ import qs.widgets
 // A reachable KDE Connect device: how it is, what can be done with it, and what it is showing.
 Menu {
     id: menu
-    title: "Phone"
+    property bool embedded: false // on the desktop as a widget, which has its own title and buttons
+    title: embedded ? "" : "Phone"
     menuWidth: 380
-    tools: [ IconButton { code: 0xEB20; onClicked: link.open(["kdeconnect-app"]) } ]
+    tools: [ IconButton { visible: !menu.embedded; code: 0xEB20; onClicked: link.open(["kdeconnect-app"]) } ]
 
     property string answering: "" // the notification that is open: shown in full, and answered
     readonly property var phone: link.phone
@@ -74,7 +75,7 @@ Menu {
                 visible: menu.answering === note.modelData.id
                 width: parent.width
                 height: whole.implicitHeight + 16
-                radius: 10
+                radius: Theme.round(10)
                 color: Theme.alpha(Theme.ink, 0.04)
                 Label {
                     id: whole

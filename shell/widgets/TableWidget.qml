@@ -259,7 +259,7 @@ DeskFrame {
                 Rectangle {
                     visible: entry.ticked !== undefined
                     x: entry.leftPadding; y: Math.round((card.rowHeight - height) / 2)
-                    width: card.boxSize; height: width; radius: Math.round(width / 4)
+                    width: card.boxSize; height: width; radius: Theme.round(Math.round(width / 4))
                     color: entry.ticked ? Theme.primary : "transparent"
                     border.width: entry.ticked ? 0 : 1.5
                     border.color: Theme.alpha(Theme.ink, 0.55)
@@ -291,7 +291,7 @@ DeskFrame {
         Column {
             width: across.contentWidth
             Rectangle {
-                width: parent.width; height: card.rowHeight; radius: 6; color: Theme.soft
+                width: parent.width; height: card.rowHeight; radius: Theme.round(6); color: Theme.soft
                 visible: card.table !== null
                 Cells { head: true; values: card.table?.columns ?? [] }
                 CellArea {}
@@ -307,7 +307,7 @@ DeskFrame {
                     id: line
                     required property int index
                     readonly property bool open: card.opened === index
-                    width: list.width; height: fields.height; radius: 6
+                    width: list.width; height: fields.height; radius: Theme.round(6)
                     color: open ? Theme.soft : index % 2 ? Theme.alpha(Theme.ink, 0.05) : "transparent"
                     Cells { id: fields; row: line.index; open: line.open; values: card.table?.rows[line.index] ?? [] }
                     Binding { target: card; property: "openedHeight"; value: fields.height; when: line.open; restoreMode: Binding.RestoreNone }
@@ -339,14 +339,14 @@ DeskFrame {
     Rectangle {
         visible: list.contentHeight > list.height
         anchors.right: parent.right
-        width: 3; radius: 1.5; color: Theme.alpha(Theme.ink, 0.35)
+        width: 3; radius: Theme.round(1.5); color: Theme.alpha(Theme.ink, 0.35)
         height: Math.max(18, list.height * list.visibleArea.heightRatio)
         y: complaint.height + card.rowHeight + (list.height - height) * Math.max(0, Math.min(1, list.visibleArea.yPosition / Math.max(0.0001, 1 - list.visibleArea.heightRatio)))
     }
     Rectangle {
         visible: across.contentWidth > across.width
         anchors { bottom: parent.bottom; bottomMargin: tabs.height }
-        height: 3; radius: 1.5; color: Theme.alpha(Theme.ink, 0.35)
+        height: 3; radius: Theme.round(1.5); color: Theme.alpha(Theme.ink, 0.35)
         width: Math.max(18, across.width * across.visibleArea.widthRatio)
         x: (across.width - width) * Math.max(0, Math.min(1, across.visibleArea.xPosition / Math.max(0.0001, 1 - across.visibleArea.widthRatio)))
     }
@@ -375,7 +375,7 @@ DeskFrame {
         y: !card.cell ? 0 : complaint.height + (card.cell.row < 0 ? 0 : card.rowHeight + card.topOf(card.cell.row) - (list.contentY - list.originY))
         width: !card.cell ? 0 : Math.max(card.widths[card.cell.column] ?? 0, Math.min(input.contentWidth + 24, across.width))
         height: card.rowHeight
-        radius: 6
+        radius: Theme.round(6)
         color: Theme.surface
         border.width: 1.5
         border.color: Theme.primary
@@ -401,7 +401,7 @@ DeskFrame {
         x: Math.max(0, Math.min(card.asked?.x ?? 0, parent.width - width))
         y: Math.max(0, Math.min(card.asked?.y ?? 0, parent.height - height))
         width: 180; height: rows.implicitHeight + 10
-        radius: 10
+        radius: Theme.round(10)
         color: Theme.surface
         border.width: 1
         border.color: Theme.line
@@ -420,7 +420,7 @@ DeskFrame {
                 Rectangle {
                     id: choice
                     required property var modelData
-                    width: rows.width; height: 24; radius: 7
+                    width: rows.width; height: 24; radius: Theme.round(7)
                     color: over.containsMouse ? Theme.soft : "transparent"
                     Label { x: 8; anchors.verticalCenter: parent.verticalCenter; text: choice.modelData.label; font.pixelSize: 12 }
                     MouseArea {

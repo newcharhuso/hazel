@@ -13,7 +13,7 @@ Rectangle {
     readonly property int lines: actions.lines
     // What it needs with its buttons at their lowest.
     readonly property int least: 40 + lines * 50 + 40 + 16
-    radius: 12
+    radius: Theme.round(12)
     color: Theme.alpha(Theme.ink, 0.04)
     border.width: 1
     border.color: Theme.alpha(Theme.ink, 0.08)

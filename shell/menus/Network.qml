@@ -65,12 +65,12 @@ Menu {
                     : row.modelData.connected ? "Connected · click to disconnect" : row.modelData.known ? "Saved" : ""
                 selected: row.modelData.connected
                 onClicked: menu.pick(row.modelData)
-                Glyph { visible: row.modelData.security !== WifiSecurityType.Open; code: 0xEAE2; size: 12; color: Theme.faded; anchors.verticalCenter: parent.verticalCenter }
+                Glyph { visible: row.modelData.security !== WifiSecurityType.Open; code: 0xEAE2; size: 12; color: parent.parent.quiet; anchors.verticalCenter: parent.verticalCenter }
                 IconButton { visible: row.modelData.known && !row.modelData.connected; code: 0xEB41; onClicked: row.modelData.forget() }
             }
             Rectangle {
                 visible: menu.asking === row.modelData
-                width: parent.width; height: 34; radius: 10; color: Theme.soft
+                width: parent.width; height: 34; radius: Theme.round(10); color: Theme.soft
                 TextInput {
                     id: password
                     x: 11; width: parent.width - 22

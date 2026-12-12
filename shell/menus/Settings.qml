@@ -34,7 +34,7 @@ Menu {
         }
     }
 
-    component Heading: Label { topPadding: 8; font.pixelSize: 12; font.capitalization: Theme.dotted ? Font.AllUppercase : Font.MixedCase }
+    component Heading: Label { topPadding: 8; font.pixelSize: 12; font.capitalization: Theme.dotted || Theme.own ? Font.AllUppercase : Font.MixedCase; font.letterSpacing: Theme.own ? 1.5 : 0 }
     component Note: Label {
         width: parent.width; wrapMode: Text.Wrap; font.pixelSize: 11; color: Theme.faded
         visible: text !== ""
@@ -215,7 +215,9 @@ Menu {
         spacing: 6
         visible: menu.page === "look"
         Heading { text: "Surfaces" }
+        Note { visible: Theme.own; text: Theme.theme + " keeps its own corners, surfaces and highlight." }
         Item {
+            visible: !Theme.own
             width: parent.width
             height: 24
             Label { anchors.verticalCenter: parent.verticalCenter; text: "Solidness"; font.pixelSize: 12; color: Theme.faded }
@@ -229,6 +231,7 @@ Menu {
             Label { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: Math.round(Theme.solid * 100) + "%"; font.pixelSize: 12 }
         }
         Stepper {
+            visible: !Theme.own
             title: "Corner rounding"
             steps: [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28]
             current: Theme.radius
@@ -244,6 +247,25 @@ Menu {
                 IconButton { required property string modelData; height: 26; label: modelData; prominent: Theme.theme === modelData; outline: !prominent; onClicked: Config.set("theme", modelData) }
             }
         }
+        Choice {
+            visible: Theme.modes
+            title: "Mode"
+            options: [{ label: "Light", value: "light" }, { label: "Dark", value: "dark" }]
+            current: Theme.mode
+            onPicked: v => Config.set("themeMode", v)
+        }
+        Switch {
+            title: "Terminals follow the theme"
+            detail: "Writes kitty's colours to ~/.local/state/hazel/kitty.conf and reloads kitty"
+            on: Config.values.terminalTheme === true
+            onClicked: Config.set("terminalTheme", !on)
+        }
+        Switch {
+            title: "Windows follow the theme"
+            detail: "Square corners and shadows in NieR and Phantom; yours back in the others"
+            on: Config.values.windowTheme === true
+            onClicked: Config.set("windowTheme", !on)
+        }
         Switch {
             title: "Solid icons"
             detail: "Material icons like Nothing's Quick Settings, instead of thin lines"
@@ -251,13 +273,15 @@ Menu {
             onClicked: Config.set("solidIcons", !on)
         }
         Switch {
+            visible: !Theme.own
             title: "Dotted notebook cards"
             detail: "A faint grid of dots on the cards"
             on: Config.values.dotGrid === true
             onClicked: Config.set("dotGrid", !on)
         }
-        Heading { text: "Highlight colour" }
+        Heading { visible: !Theme.own; text: "Highlight colour" }
         Flow {
+            visible: !Theme.own
             width: parent.width
             spacing: 6
             IconButton { height: 26; label: "Palette"; prominent: Theme.accent === ""; outline: !prominent; onClicked: Config.set("accent", "") }
@@ -265,7 +289,7 @@ Menu {
                 model: ["#d71921", "#f3798c", "#ff9f67", "#f9e2af", "#cef058", "#94e2d5", "#89b4fa", "#cba6f7"]
                 Rectangle {
                     required property string modelData
-                    width: 26; height: 26; radius: 13
+                    width: 26; height: 26; radius: Theme.round(13)
                     color: modelData
                     border.width: Theme.accent.toLowerCase() === modelData ? 3 : 0
                     border.color: Theme.ink
@@ -274,6 +298,7 @@ Menu {
             }
         }
         Field {
+            visible: !Theme.own
             hint: "Another colour as #rrggbb, Enter"
             onEntered: text => {
                 const ok = /^#[0-9a-fA-F]{6}$/.test(text);
@@ -394,7 +419,7 @@ Menu {
                 model: ["#cba6f7", "#89b4fa", "#94e2d5", "#f9e2af", "#ff9f67", "#f5c2e7"]
                 Rectangle {
                     required property string modelData
-                    width: 22; height: 22; radius: 11
+                    width: 22; height: 22; radius: Theme.round(11)
                     color: modelData
                     border.width: places.colour === modelData ? 3 : 0
                     border.color: Theme.ink
@@ -479,7 +504,7 @@ Menu {
                 model: ["#cba6f7", "#89b4fa", "#94e2d5", "#f9e2af", "#ff9f67", "#f5c2e7"]
                 Rectangle {
                     required property string modelData
-                    width: 22; height: 22; radius: 11
+                    width: 22; height: 22; radius: Theme.round(11)
                     color: modelData
                     border.width: (Config.values.lockBlinkColor ?? "#cba6f7") === modelData ? 3 : 0
                     border.color: Theme.ink

@@ -9,6 +9,7 @@ Item {
     id: root
 
     required property var theme
+    property Item backdrop: null // the wallpaper, blurred behind the cards
     property date now: new Date()
     property bool hour24: false
     property bool wifiConnected: false
@@ -119,10 +120,10 @@ Item {
         property bool usable: true
         property bool chosen: false
         signal clicked
-        width: 64; height: 52; radius: 12
+        width: 64; height: 52; radius: root.theme.own ? 0 : 12
         color: chosen ? Qt.alpha(root.theme.blink, 0.35) : mouse.containsMouse && usable ? root.theme.hover : "transparent"
         opacity: usable ? 1 : 0.35
-        Label { anchors.centerIn: parent; text: root.icon(button.code); font.pixelSize: 24 }
+        Label { anchors.centerIn: parent; font.family: root.theme.iconFont; text: root.icon(button.code); font.pixelSize: 24 }
         MouseArea {
             id: mouse
             anchors.fill: parent
@@ -136,6 +137,7 @@ Item {
     // The clock sits above the password grid, everything else in one row below it.
     Card {
         theme: root.theme
+        backdrop: root.backdrop
         x: (parent.width - width) / 2
         y: 56
         width: 380; height: 152
@@ -168,6 +170,7 @@ Item {
     // Media controls, so music can be paused without unlocking. As wide as the row of cards under it.
     Card {
         theme: root.theme
+        backdrop: root.backdrop
         visible: root.player !== null
         x: below.x
         y: below.y - 8 - height
@@ -175,7 +178,7 @@ Item {
         Rectangle {
             id: art
             x: 12; anchors.verticalCenter: parent.verticalCenter
-            width: 52; height: 52; radius: 8; clip: true
+            width: 52; height: 52; radius: root.theme.own ? 0 : 8; clip: true
             color: root.theme.tint
             // Only local files: the lock screen makes no network requests.
             Image {
@@ -185,7 +188,7 @@ Item {
                 fillMode: Image.PreserveAspectCrop
                 sourceSize.width: 104; sourceSize.height: 104
             }
-            Label { anchors.centerIn: parent; visible: cover.status !== Image.Ready; text: root.icon(0xF075A); font.pixelSize: 24 }
+            Label { anchors.centerIn: parent; visible: cover.status !== Image.Ready; font.family: root.theme.iconFont; text: root.icon(0xF075A); font.pixelSize: 24 }
         }
         Column {
             x: 76; anchors.verticalCenter: parent.verticalCenter
@@ -226,6 +229,7 @@ Item {
 
         Card {
             theme: root.theme
+            backdrop: root.backdrop
             visible: root.weather !== null
             width: weatherRow.width + 40; height: root.rowHeight
             Row {
@@ -272,17 +276,19 @@ Item {
         }
         Card {
             theme: root.theme
+            backdrop: root.backdrop
             width: 120; height: root.rowHeight
             visible: root.wifiConnected || Battery.present
             Column {
                 anchors.centerIn: parent
                 spacing: 8
-                Label { anchors.horizontalCenter: parent.horizontalCenter; visible: root.wifiConnected; text: root.icon(0xF05A9); font.pixelSize: 22 }
-                Label { anchors.horizontalCenter: parent.horizontalCenter; visible: Battery.present; text: root.icon(0xF0079) + " " + Battery.percentage + "%" }
+                Label { anchors.horizontalCenter: parent.horizontalCenter; visible: root.wifiConnected; font.family: root.theme.iconFont; text: root.icon(0xF05A9); font.pixelSize: 22 }
+                Label { anchors.horizontalCenter: parent.horizontalCenter; visible: Battery.present; font.family: root.theme.iconFont; text: root.icon(0xF0079) + " " + Battery.percentage + "%" }
             }
         }
         Card {
             theme: root.theme
+            backdrop: root.backdrop
             width: 232; height: root.rowHeight
             Row {
                 anchors.centerIn: parent

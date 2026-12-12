@@ -35,6 +35,7 @@ Singleton {
     property alias powerBefore: saved.powerBefore // the profile to return to on the charger
     property alias syncNight: saved.syncNight
     property alias syncBrightness: saved.syncBrightness
+    property alias windowsOwn: saved.windowsOwn // Hyprland's corners and shadow as the user had them, while a theme's are on
     property bool ready: false
 
     function save() { if (ready) file.writeAdapter(); }
@@ -76,6 +77,7 @@ Singleton {
             property string powerBefore: ""
             property bool syncNight: false
             property bool syncBrightness: false
+            property var windowsOwn: null
         }
     }
 }

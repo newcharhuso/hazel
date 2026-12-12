@@ -40,7 +40,7 @@ Menu {
     } ]
 
     Rectangle {
-        width: parent.width; height: 34; radius: 10
+        width: parent.width; height: 34; radius: Theme.round(10)
         color: Theme.soft
         TextInput {
             id: field

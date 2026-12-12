@@ -14,7 +14,7 @@ Rectangle {
     function clear() { input.text = ""; }
     width: parent ? parent.width : 0
     height: 34
-    radius: 10
+    radius: Theme.round(10)
     color: Theme.soft
 
     // The whole line takes the click, not only the text in it.

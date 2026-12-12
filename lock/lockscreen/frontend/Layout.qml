@@ -97,7 +97,7 @@ Item {
 
             Behavior on opacity { NumberAnimation { duration: 60 } }
 
-            FontMetrics { id: capsMetrics; font.family: theme.displayFont; font.styleName: "Book"; font.pixelSize: 20 }
+            FontMetrics { id: capsMetrics; font.family: theme.displayFont; font.styleName: theme.own ? "" : "Book"; font.pixelSize: 20 }
 
             Text {
                 renderType: Text.CurveRendering
@@ -106,9 +106,9 @@ Item {
                 x: canvas.width / 2 - 199.5 - width / 2
                 y: 433 - (baselineOffset - capsMetrics.capitalHeight)
                 text: "CAPS"
-                color: theme.primary
+                color: theme.onWall
                 font.family: theme.displayFont
-                font.styleName: "Book"
+                font.styleName: theme.own ? "" : "Book"
                 font.pixelSize: 20
             }
 
@@ -119,9 +119,9 @@ Item {
                 x: canvas.width / 2 + 228 - width
                 y: 433 - (baselineOffset - capsMetrics.capitalHeight)
                 text: "LOCK"
-                color: theme.primary
+                color: theme.onWall
                 font.family: theme.displayFont
-                font.styleName: "Book"
+                font.styleName: theme.own ? "" : "Book"
                 font.pixelSize: 20
             }
 
@@ -129,6 +129,7 @@ Item {
                 objectName: "sideCards"
                 anchors.fill: parent
                 theme: theme
+                backdrop: root.background
                 now: root.now
                 hour24: root.hour24
                 wifiConnected: root.wifiConnected

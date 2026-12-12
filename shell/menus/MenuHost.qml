@@ -24,6 +24,7 @@ Item {
         focus: true
         function refresh() {
             const file = root.pages[root.kind];
+            Theme.openedAt = Date.now(); // before its rows are made, which ask it
             if (file) setSource(Qt.resolvedUrl(file), { bar: root.bar });
             else source = "";
         }

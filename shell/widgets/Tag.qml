@@ -12,8 +12,10 @@ Item {
     Rectangle { visible: Theme.dotted; width: (parent.width - pill.width) / 2 - 4; height: 1; anchors { right: parent.right; verticalCenter: parent.verticalCenter } color: Theme.line }
     Rectangle {
         id: pill
-        anchors.centerIn: parent; width: words.implicitWidth + 16; height: 16; radius: 8; color: Theme.dotted ? Theme.cell : Theme.surface
-        border.width: Theme.dotted ? 1 : 0; border.color: Theme.cellEdge
-        Label { id: words; anchors.centerIn: parent; font.pixelSize: 11 }
+        anchors.centerIn: parent; width: words.implicitWidth + (Theme.nier ? 30 : 16); height: 16; radius: Theme.round(8); color: Theme.phantom ? Theme.primary : Theme.dotted ? Theme.cell : Theme.surface
+        rotation: Theme.phantom ? -4 : 0
+        border.width: Theme.dotted || Theme.nier ? 1 : 0; border.color: Theme.nier ? Theme.line : Theme.cellEdge
+        Rectangle { visible: Theme.nier; x: 5; anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; color: words.color }
+        Label { id: words; color: Theme.phantom ? Theme.primaryInk : Theme.ink; anchors.centerIn: parent; anchors.horizontalCenterOffset: Theme.nier ? 6 : 0; font.pixelSize: 11 }
     }
 }

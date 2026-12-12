@@ -87,7 +87,7 @@ Menu {
         onCurrentChanged: if (current) menu.reveal(cell)
         width: Math.floor(menu.view.width / menu.columns)
         height: 82
-        radius: 12
+        radius: Theme.round(12)
         color: current ? Theme.alpha(Theme.ink, 0.15) : area.containsMouse ? Theme.soft : "transparent"
         Image {
             id: picture
@@ -103,7 +103,7 @@ Menu {
             anchors { top: picture.bottom; topMargin: 4 }
             x: 3; width: parent.width - 6; height: 28
             horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap; maximumLineCount: 2; lineHeight: 0.95
+            wrapMode: Text.Wrap; maximumLineCount: 2; lineHeight: Theme.nier ? 0.85 : 0.95 // its font stands taller
             text: cell.entry?.name ?? ""
             font.pixelSize: 10
         }
@@ -126,10 +126,10 @@ Menu {
             onClicked: menu.dock(cell.entry)
         }
     }
-    component Heading: Label { topPadding: 4; leftPadding: 4; font.pixelSize: 11; color: Theme.faded; font.capitalization: Theme.dotted ? Font.AllUppercase : Font.MixedCase }
+    component Heading: Label { topPadding: 4; leftPadding: 4; font.pixelSize: 11; color: Theme.faded; font.capitalization: Theme.dotted || Theme.own ? Font.AllUppercase : Font.MixedCase; font.letterSpacing: Theme.own ? 1.5 : 0 }
 
     Rectangle {
-        width: parent.width; height: 34; radius: 10
+        width: parent.width; height: 34; radius: Theme.round(10)
         color: Theme.soft
         TextInput {
             id: field

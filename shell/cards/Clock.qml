@@ -14,10 +14,11 @@ Card {
         id: face
         width: card.width; height: card.implicitHeight
         Component.onCompleted: card.bar.register("calendar", face)
-        Label { x: 14; anchors.verticalCenter: parent.verticalCenter; text: Config.time(now.date); font.family: Theme.display; font.pixelSize: card.slim ? 24 : Theme.dotted ? 38 : 32; font.weight: Theme.dotted ? Font.Bold : Font.Medium }
+        Ransom { visible: Theme.phantom; x: 12; anchors.verticalCenter: parent.verticalCenter; text: Config.time(now.date); size: card.slim ? 18 : 26 }
+        Label { visible: !Theme.phantom; x: 14; anchors.verticalCenter: parent.verticalCenter; text: Config.time(now.date); font.family: Theme.display; font.pixelSize: card.slim ? 24 : Theme.dotted ? 38 : 32; font.weight: Theme.dotted ? Font.Bold : Font.Medium }
         Rectangle {
             anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-            width: card.slim ? 34 : 46; height: width; radius: 9; color: "transparent"; border.color: Theme.line
+            width: card.slim ? 34 : 46; height: width; radius: Theme.round(9); color: "transparent"; border.color: Theme.line
             Column {
                 anchors.centerIn: parent
                 Label { anchors.horizontalCenter: parent.horizontalCenter; text: Config.date(now.date, "ddd"); font.pixelSize: card.slim ? 9 : 12 }

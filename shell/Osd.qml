@@ -77,8 +77,10 @@ Scope {
                 layer.smooth: true
                 layer.textureSize: Qt.size(width * 2, height * 2)
                 radius: Theme.radius
-                color: Theme.panel
-                border.color: Theme.line
+                color: Theme.phantom ? "transparent" : Theme.panel
+                border.color: Theme.phantom ? "transparent" : Theme.line
+                NierPaper { rules: false }
+                Slab { lean: 4; drop: 5; dots: false; fill: Theme.panel }
                 Glyph { x: 16; anchors.verticalCenter: parent.verticalCenter; code: Math.max(root.code, 32) }
                 Level { x: 48; width: 164; anchors.verticalCenter: parent.verticalCenter; value: root.value; visible: !root.device }
                 Label { x: 48; width: 172; anchors.verticalCenter: parent.verticalCenter; text: root.device; font.pixelSize: 12; visible: root.device !== "" }

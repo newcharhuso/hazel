@@ -30,11 +30,13 @@ PanelWindow {
         x: Math.max(4, Math.min(root.spot.x, root.width - width - 4))
         y: Math.max(4, Math.min(root.spot.y, root.height - height - 4))
         width: 200; height: rows.implicitHeight + 12
-        radius: 12
-        color: Theme.panel
-        border.width: 1
+        radius: Theme.round(12)
+        color: Theme.phantom ? "transparent" : Theme.panel
+        border.width: Theme.phantom ? 0 : 1
         border.color: Theme.line
         visible: root.width > 0
+        NierPaper { rules: false }
+        Slab { lean: 4; drop: 5; dots: false; fill: Theme.panel }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
         Column {
             id: rows

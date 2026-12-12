@@ -21,7 +21,7 @@ Column {
             required property var modelData
             width: root.width
             height: modelData.isSeparator ? 5 : 30
-            radius: 8
+            radius: Theme.round(8)
             color: !modelData.isSeparator && area.containsMouse && modelData.enabled ? Theme.soft : "transparent"
             Rectangle { visible: row.modelData.isSeparator; anchors.centerIn: parent; width: parent.width; height: 1; color: Theme.line }
             Label {

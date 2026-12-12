@@ -15,6 +15,7 @@ PanelWindow {
     // On its own screen, or on the first one while that is unplugged.
     screen: Quickshell.screens.find(s => s.name === entry?.screen) ?? Quickshell.screens[0]
 
+    visible: card.item?.present ?? true // a widget may hide itself, as the phone's does with no phone
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: 0
@@ -45,7 +46,7 @@ PanelWindow {
         onHeightChanged: root.settle()
         Loader {
             id: card
-            sourceComponent: root.entry?.kind === "table" ? table : root.entry?.kind === "note" ? sticky : root.entry?.kind === "gsheet" ? sheets : null
+            sourceComponent: root.entry?.kind === "table" ? table : root.entry?.kind === "note" ? sticky : root.entry?.kind === "gsheet" ? sheets : root.entry?.kind === "phone" ? handset : null
             onLoaded: root.settle()
         }
     }
@@ -65,6 +66,14 @@ PanelWindow {
             onZoomed: zoom => Desk.change(root.uid, { zoom: zoom })
             onPlaced: (x, y, w, h) => Desk.change(root.uid, { x: x, y: y, w: w, h: h })
             onDiscarded: Desk.remove(root.uid)
+        }
+    }
+    Component {
+        id: handset
+        PhoneWidget {
+            parent: area
+            onPlaced: (x, y, w, h) => Desk.change(root.uid, { x: x, y: y, w: w, h: h })
+            onClosed: Desk.remove(root.uid)
         }
     }
     Component {

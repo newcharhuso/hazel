@@ -32,7 +32,7 @@ Card {
             Rectangle {
                 anchors { right: parent.right; top: parent.top }
                 visible: Downloads.pending.length === 0 && Downloads.unseen.length > 0
-                width: 13; height: 13; radius: 7; color: Theme.primary
+                width: 13; height: 13; radius: Theme.round(7); color: Theme.primary
                 Glyph { anchors.centerIn: parent; code: 0xEA5E; size: 10; color: Theme.primaryInk }
             }
         }

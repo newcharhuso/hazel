@@ -18,7 +18,7 @@ Card {
         Item {
             id: heading
             width: parent.width; height: card.slim ? 16 : 18
-            Label { anchors.centerIn: parent; text: Config.date(sheet.month, "MMMM yyyy"); font.family: Theme.display; font.pixelSize: Theme.dotted ? 17 : 12; font.weight: Theme.dotted ? Font.Bold : Font.DemiBold }
+            Label { anchors.centerIn: parent; text: Config.date(sheet.month, "MMMM yyyy"); font.capitalization: Theme.own ? Font.AllUppercase : Font.MixedCase; font.letterSpacing: Theme.own ? 1.5 : 0; font.family: Theme.display; font.pixelSize: Theme.dotted ? 17 : 12; font.weight: Theme.dotted ? Font.Bold : Font.DemiBold }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: card.bar.open("calendar", heading, null) }
         }
         Month {

@@ -37,7 +37,7 @@ Menu {
         property int code
         property string name
         property string value
-        width: (menu.view.width - 6) / 2; height: 40; radius: 10
+        width: (menu.view.width - 6) / 2; height: 40; radius: Theme.round(10)
         color: Theme.soft
         Glyph { x: 10; anchors.verticalCenter: parent.verticalCenter; code: parent.code; size: 16; color: Theme.faded }
         Column {
@@ -116,13 +116,13 @@ Menu {
             Label { x: 128; width: 34; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight; text: menu.degrees(day.modelData.temperature_min_c); font.pixelSize: 12; color: Theme.faded }
             Rectangle {
                 id: track
-                x: 172; width: parent.width - x - 44; height: 5; radius: 2.5
+                x: 172; width: parent.width - x - 44; height: 5; radius: Theme.round(2.5)
                 anchors.verticalCenter: parent.verticalCenter
                 color: Theme.soft
                 Rectangle {
                     x: (day.modelData.temperature_min_c - menu.low) / day.span * track.width
                     width: Math.max(5, (day.modelData.temperature_max_c - day.modelData.temperature_min_c) / day.span * track.width)
-                    height: parent.height; radius: 2.5
+                    height: parent.height; radius: Theme.round(2.5)
                     color: Theme.primary
                 }
             }

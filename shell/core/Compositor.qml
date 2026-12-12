@@ -82,7 +82,7 @@ Singleton {
         const own = Store.windowsOwn;
         if (kind === "plain") return Object.assign({}, own, { gapsOut: [edge, own.gapsOut[1], edge, own.gapsOut[3]] });
         const gaps = { gapsIn: [8, 8, 8, 8], gapsOut: [edge, 18, edge, 18] };
-        return Object.assign(kind === "phantom" ? { rounding: 0, enabled: true, sharp: true, offset: [7, 8], range: 2, power: 1, color: "ffe60012" }
+        return Object.assign(kind === "phantom" ? { rounding: 0, enabled: true, sharp: true, offset: [5, 5], range: 1, power: 1, color: "ffe60012" } // 6 px each way, as the cards' shadows
             : { rounding: 0, enabled: true, sharp: true, offset: [4, 4], range: 1, power: 1, color: "38000000" }, gaps);
     }
     function setWindows(v) {

@@ -29,6 +29,11 @@ if file then
     end
 end
 
+-- With "Windows follow the theme" on, the sidebar writes the theme's borders, corners, shadow and gaps here
+-- (see shell/core/Compositor.qml). Loaded after the colours above and your own settings, so it wins.
+local themed = (os.getenv("XDG_STATE_HOME") or os.getenv("HOME") .. "/.local/state") .. "/hazel/hyprland.lua"
+pcall(dofile, themed) -- absent until the sidebar first writes it
+
 -- The compositor's blur behind the desktop widgets. Their surfaces cover the screen, so only what is painted counts.
 hl.layer_rule({ name = "hazel-widgets-blur", match = { namespace = "^hazel-(widget|desktop-menu)$" }, blur = true, ignore_alpha = 0.15 })
 

@@ -262,14 +262,17 @@ buttons, a faint dot grid on the cards and red for the active workspace. A palet
 win. `"dotGrid": true` (Settings → Look) adds a faint notebook grid of dots on the cards and desktop widgets, in any theme. The lock
 screen follows the theme too (colours, clock face, cards, and the theme's own wallpaper); it reads the palette from
 `~/.local/share/hazel/palette/`, so it stays Hazel's if the palette is not there. Boot screens keep Hazel's colours.
-"Windows follow the theme" (Settings → Look, `"windowTheme": true`) gives windows NieR's and Phantom's square
-corners, wider gaps and shadow (NieR's soft and dark, Phantom's hard and red), and in every theme lines the windows'
-top and bottom up with the sidebar's cards; set live through `hyprctl eval`. Your
-own corners, shadow and gaps are read from Hyprland first, kept in `state.json`, and put back in the other themes
-or when the switch goes off; your Hyprland config is not changed.
+"Windows follow the theme" (Settings → Look, `"windowTheme": true`) gives windows the theme's border colours,
+NieR's and Phantom's square corners, wider gaps and shadow (NieR's soft and dark, Phantom's hard and red), and in
+every theme lines the windows' top and bottom up with the sidebar's cards. The sidebar writes this to
+`~/.local/state/hazel/hyprland.lua`, which `hypr/hazel-shell.lua` loads, so it lasts over a reload or a restart of
+Hyprland; your Hyprland config is not changed, and settings in it below Hazel's line win over the theme. Going to
+Hazel or Nothing, or switching it off, reloads Hyprland to bring your own values back, which drops anything set on
+the running Hyprland by hand.
 A theme can have its own wallpaper: in the wallpaper picker, turn on "For <theme>" before choosing
 (`themeWallpapers` in `state.json`). NieR keeps one for light and one for dark ("For NieR light", "For NieR dark");
-a pick made for NieR as a whole counts for both until one gets its own. The lock screen uses it for all monitors, as it
+a pick made for NieR as a whole counts for both until one gets its own. The picker also has Settings → Look's theme buttons (and Light/Dark for NieR),
+so the theme can be changed from there. The lock screen uses it for all monitors, as it
 uses one picture for all.
 
 Once installed:

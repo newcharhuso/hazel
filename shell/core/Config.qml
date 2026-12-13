@@ -67,6 +67,9 @@ Singleton {
     FileView {
         id: settings
         path: root.stateDir + "/settings.json"
+        // read before anything is drawn, or the sidebar shows Hazel's theme first
+        blockLoading: true
+        Component.onCompleted: waitForJob()
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
@@ -83,6 +86,8 @@ Singleton {
     }
     FileView {
         path: root.home + "/.config/hazel/config.json"
+        blockLoading: true
+        Component.onCompleted: waitForJob()
         watchChanges: true
         printErrors: false
         onFileChanged: reload()

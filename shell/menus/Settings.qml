@@ -262,7 +262,7 @@ Menu {
         }
         Switch {
             title: "Windows follow the theme"
-            detail: "Square corners and shadows in NieR and Phantom; yours back in the others"
+            detail: "Borders in every theme, square corners and shadows in NieR and Phantom"
             on: Config.values.windowTheme === true
             onClicked: Config.set("windowTheme", !on)
         }

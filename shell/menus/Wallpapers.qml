@@ -44,6 +44,24 @@ Menu {
         IconButton { label: menu.forTheme ? "For " + Store.themeKey : "Any theme"; prominent: menu.forTheme; onClicked: menu.forTheme = !menu.forTheme },
         IconButton { label: menu.everywhere ? "All monitors" : "This monitor"; onClicked: menu.everywhere = !menu.everywhere }
     ]
+    // The theme too, as in Settings → Look: each can have its own wallpaper.
+    Flow {
+        width: parent.width
+        spacing: 6
+        Repeater {
+            model: Theme.themes
+            IconButton { required property string modelData; height: 26; label: modelData; prominent: Theme.theme === modelData; outline: !prominent; onClicked: Config.set("theme", modelData) }
+        }
+    }
+    Row {
+        visible: Theme.modes
+        spacing: 6
+        Repeater {
+            model: [{ label: "Light", value: "light" }, { label: "Dark", value: "dark" }]
+            IconButton { required property var modelData; height: 26; label: modelData.label; prominent: Theme.mode === modelData.value; outline: !prominent; onClicked: Config.set("themeMode", modelData.value) }
+        }
+    }
+    Label { width: parent.width; visible: Config.failure !== ""; text: Config.failure; font.pixelSize: 11; color: Theme.error; wrapMode: Text.Wrap }
     Row {
         visible: menu.hasOwn
         spacing: 8

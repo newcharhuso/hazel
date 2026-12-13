@@ -58,61 +58,50 @@ Singleton {
         Quickshell.execDetached(["hyprctl", "eval",
             'hl.layer_rule({ name = "hazel-blur", match = { namespace = "^hazel-shell$" }, blur = true, ignore_alpha = 0.2 })']);
     }
-    Component.onCompleted: blur()
+    Component.onCompleted: { blur(); dress(); }
 
-    // "windowTheme": the windows' corners, shadow and gaps follow the theme. In every theme their top and bottom line
-    // up with the sidebar's cards (`edge`, as in Bar). NieR and Phantom are square and stand further apart: NieR's
-    // windows throw its soft dark shadow, Phantom's a hard red one; the others keep the user's own look. The user's own values are read from Hyprland before the
-    // first change, kept in the state file (the shell may restart meanwhile), and put back for the other themes or
-    // when the switch goes off. A reload of the user's config brings back their values: they are read again then.
-    readonly property string windowLook: Config.values.windowTheme !== true ? ""
-        : Theme.file.dark === undefined ? "wait" // the palette is not read yet
-        : Theme.phantom ? "phantom" : Theme.nier ? "nier" : "plain"
+    // "windowTheme": the windows' borders, corners, shadow and gaps follow the theme. They are written as Lua to
+    // the state folder, which hypr/hazel-shell.lua loads after the user's own settings, so they last over a reload
+    // or a restart of Hyprland; the user's config is not changed. In every theme the windows' top and bottom line up
+    // with the sidebar's cards (`edge`, as in Bar). NieR and Phantom are square and stand further apart: NieR's
+    // windows throw its soft dark shadow, Phantom's a hard red one; the others keep the user's own look.
     readonly property int edge: 10 // how far Bar's cards stand from the screen's top and bottom
-    onWindowLookChanged: dress()
-    Connections { target: Store; function onReadyChanged() { root.dress(); } }
+    readonly property string look: Config.values.windowTheme !== true ? "" : Theme.phantom ? "phantom" : Theme.nier ? "nier" : "plain"
+    readonly property string windowFile: {
+        const head = "-- Written by the Hazel sidebar (core/Compositor) and loaded by hypr/hazel-shell.lua.\n";
+        if (look === "") return head + "-- \"Windows follow the theme\" is off.";
+        const rgb = role => /^#[0-9a-fA-F]{6}$/.test(Theme.colors[role] ?? "") ? `"rgb(${Theme.colors[role].slice(1)})"` : "nil";
+        const primary = rgb("mPrimary"), secondary = rgb("mSecondary"), surface = rgb("mSurface"), ink = rgb("mOnSurface");
+        const onSecondary = rgb("mOnSecondary"), error = rgb("mError"), onError = rgb("mOnError");
+        const borders = `hl.config({ general = { col = { active_border = ${primary}, inactive_border = ${surface} } }, group = {\n`
+            + `    col = { border_active = ${secondary}, border_inactive = ${surface}, border_locked_active = ${error}, border_locked_inactive = ${surface} },\n`
+            + `    groupbar = { col = { active = ${secondary}, inactive = ${surface}, locked_active = ${error}, locked_inactive = ${surface} },\n`
+            + `        text_color = ${onSecondary}, text_color_inactive = ${ink}, text_color_locked_active = ${onError}, text_color_locked_inactive = ${ink} } } })\n`;
+        // the user's own look: only the top and bottom gaps are ours
+        if (look === "plain") return head + borders + 'local own = hl.get_config("general.gaps_out")\n'
+            + `hl.config({ general = { gaps_out = { top = ${edge}, right = own.right, bottom = ${edge}, left = own.left } } })`;
+        const shadow = look === "phantom" ? "offset = { 5, 5 }, range = 1, render_power = 1, color = 0xffe60012" // 6 px each way, as the cards' shadows
+            : "offset = { 4, 4 }, range = 1, render_power = 1, color = 0x38000000";
+        return head + borders + `hl.config({ general = { gaps_in = 8, gaps_out = { top = ${edge}, right = 18, bottom = ${edge}, left = 18 } },\n`
+            + `    decoration = { rounding = 0, shadow = { enabled = true, sharp = true, ${shadow} } } })`;
+    }
+    onWindowFileChanged: dress()
+    // Writes the file and applies it. A look that keeps some of the user's own values needs their config read again
+    // first, which only a reload does; the reload brings us back here through "configreloaded".
+    property bool redress: false
     function dress() {
-        if (!Store.ready || windowLook === "wait" || own.running) return;
-        if (windowLook === "") {
-            if (Store.windowsOwn) { setWindows(Store.windowsOwn); Store.windowsOwn = null; Store.save(); }
-        } else if (Store.windowsOwn?.gapsIn) setWindows(look(windowLook));
-        else own.running = true; // then dresses them (kept from before gaps were part of it: only the gaps are read)
+        if (dresser.running) { redress = true; return; }
+        dresser.command = ["sh", "-c", 'f=$1; if [ "$(cat "$f" 2>/dev/null)" != "$2" ]; then '
+            + '[ -z "$3" ] && [ ! -e "$f" ] && exit 0; mkdir -p "${f%/*}" && printf "%s\\n" "$2" >"$f.new" && mv "$f.new" "$f" || exit 1; '
+            + 'case $3 in ""|plain) exec hyprctl reload ;; esac; fi; '
+            + 'if [ -n "$3" ]; then out=$(hyprctl eval "dofile([[$f]])") && [ "$out" = ok ] || { echo "$out" >&2; exit 1; }; fi',
+            "sh", Config.stateDir + "/hyprland.lua", windowFile, look];
+        dresser.running = true;
     }
-    function look(kind) {
-        const own = Store.windowsOwn;
-        if (kind === "plain") return Object.assign({}, own, { gapsOut: [edge, own.gapsOut[1], edge, own.gapsOut[3]] });
-        const gaps = { gapsIn: [8, 8, 8, 8], gapsOut: [edge, 18, edge, 18] };
-        return Object.assign(kind === "phantom" ? { rounding: 0, enabled: true, sharp: true, offset: [5, 5], range: 1, power: 1, color: "ffe60012" } // 6 px each way, as the cards' shadows
-            : { rounding: 0, enabled: true, sharp: true, offset: [4, 4], range: 1, power: 1, color: "38000000" }, gaps);
-    }
-    function setWindows(v) {
-        const side = g => `{ top = ${Math.round(g[0])}, right = ${Math.round(g[1])}, bottom = ${Math.round(g[2])}, left = ${Math.round(g[3])} }`;
-        const gaps = v.gapsIn?.length === 4 && v.gapsOut?.length === 4 ? `general = { gaps_in = ${side(v.gapsIn)}, gaps_out = ${side(v.gapsOut)} }, ` : "";
-        Quickshell.execDetached(["hyprctl", "eval", `hl.config({ ${gaps}decoration = { rounding = ${Math.round(v.rounding)}, shadow = { enabled = ${!!v.enabled}, `
-            + `sharp = ${!!v.sharp}, offset = { ${Math.round(v.offset[0])}, ${Math.round(v.offset[1])} }, range = ${Math.round(v.range)}, `
-            + `render_power = ${Math.round(v.power)}, color = 0x${/^[0-9a-fA-F]{8}$/.test(v.color) ? v.color : "ee1a1a1a"} } } })`]);
-    }
-    // Reads the user's own corners and shadow, the options separated by a record separator.
     Process {
-        id: own
-        command: ["sh", "-c", "for o in rounding shadow:enabled shadow:sharp shadow:offset shadow:range shadow:render_power shadow:color; do hyprctl -j getoption decoration:$o; printf '\\036'; done; for o in gaps_in gaps_out; do hyprctl -j getoption general:$o; printf '\\036'; done"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const p = text.split("\u001e").filter(s => s.trim()).map(s => JSON.parse(s));
-                    if (p.length !== 9) throw new Error("expected nine options");
-                    const gap = o => String(o.css ?? "").trim().split(/\s+/).map(Number);
-                    const read = { rounding: p[0].int, enabled: p[1].bool, sharp: p[2].bool, offset: p[3].vec2, range: p[4].int,
-                        power: p[5].int, color: String(p[6].gradient ?? "").split(" ")[0], gapsIn: gap(p[7]), gapsOut: gap(p[8]) };
-                    if (read.gapsIn.length !== 4 || read.gapsOut.length !== 4 || read.gapsIn.concat(read.gapsOut).some(isNaN)) throw new Error("gaps unreadable");
-                    // Saved before gaps were part of the look: the rest on screen is the theme's, so only the gaps are new.
-                    const kept = Store.windowsOwn;
-                    Store.windowsOwn = kept ? Object.assign({}, kept, { gapsIn: read.gapsIn, gapsOut: read.gapsOut }) : read;
-                    Store.save();
-                    Qt.callLater(root.dress);
-                } catch (e) { console.warn("Window look:", e); }
-            }
-        }
+        id: dresser
+        stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn("Window look:", text.trim()) }
+        onExited: if (root.redress) { root.redress = false; Qt.callLater(root.dress); }
     }
 
     Process {
@@ -138,8 +127,7 @@ Singleton {
         function onRawEvent(event) {
             if (event.name === "configreloaded") {
                 root.blur();
-                // The user's values are back: read them again and dress the windows once more.
-                if (Store.windowsOwn && root.windowLook !== "" && root.windowLook !== "wait") { Store.windowsOwn = null; root.dress(); }
+                root.dress(); // for a config without Hazel's line in it
             }
             // Only the address of a newly focused window matters: "activewindow" repeats on every title change.
             if (event.name === "activewindow" || (event.name === "activewindowv2" && "0x" + event.data === root.active)) return;

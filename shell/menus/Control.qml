@@ -20,9 +20,10 @@ Menu {
         display: "Display.qml", battery: "Battery.qml", media: "Media.qml", session: "Session.qml", calendar: "Calendar.qml", phone: "Phone.qml"
     })
     function show(kind) {
-        if (kind === "settings") {
+        // The settings and the earphones' take the whole panel, which the switches' place is too small for.
+        if (kind === "settings" || kind === "earbuds") {
             whole = true;
-            settings.setSource(Qt.resolvedUrl("Settings.qml"), { bar: bar, back: () => menu.leaveSettings() });
+            settings.setSource(Qt.resolvedUrl(kind === "settings" ? "Settings.qml" : "Earbuds.qml"), { bar: bar, back: () => menu.leaveSettings() });
             settings.forceActiveFocus();
             arriving.restart();
             return;
@@ -247,6 +248,7 @@ Menu {
             border.color: Theme.alpha(Theme.ink, 0.1)
             clip: true
             Loader { id: inner; anchors { fill: parent; margins: 7 } }
+            Connections { target: inner.item; ignoreUnknownSignals: true; function onGo(kind) { menu.show(kind); } }
         }
     }
 

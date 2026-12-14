@@ -15,11 +15,12 @@ Item {
         return visual.mode === "shape" || visual.mode === "delete";
     }
 
+    // Each theme has four shapes of its own (assets/shapes/); Hazel's also stand in where a palette is missing.
     function shapeSource(shape) {
-        const index = Math.max(0, Math.min(3, shape));
-        const names = ["flower", "hexagon", "lily", "leaf"];
-        const prefix = index > 0 ? "glyph" : "shape";
-        return Qt.resolvedUrl("../assets/" + prefix + "-" + names[index] + ".svg");
+        const i = Math.max(0, Math.min(3, shape));
+        if (theme.ownShapes) return "file://" + encodeURI(theme.ownShapes) + "/" + i + ".svg";
+        const set = theme.other && ["Nothing", "NieR", "Phantom"].includes(theme.name) ? theme.name : "Hazel";
+        return Qt.resolvedUrl("../assets/shapes/" + set + "/" + i + ".svg");
     }
 
     Tile {
@@ -46,8 +47,8 @@ Item {
         asynchronous: !visible
         visible: root.isShapeMode()
         sourceComponent: VectorImage {
-            width: root.visual.shape === 0 ? 36 : 80
-            height: root.visual.shape === 0 ? 36 : 80
+            width: 80
+            height: 80
             source: root.shapeSource(root.visual.shape)
             fillMode: VectorImage.PreserveAspectFit
             preferredRendererType: VectorImage.CurveRenderer

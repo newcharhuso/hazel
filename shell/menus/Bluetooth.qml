@@ -12,6 +12,12 @@ Menu {
         .filter(d => d.paired || d.connected || (adapter.discovering && d.deviceName))
         .sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired) || a.name.localeCompare(b.name)) : []
     property bool searched: false
+    signal go(string kind) // inside the control center, which shows the page in its own place
+    // The settings of Nothing's and CMF's earphones, from their row once they are connected.
+    function settings(device) {
+        bar.earbuds = device.address;
+        if (back) go("earbuds"); else bar.open("earbuds", bar.menuCard, null);
+    }
     Component.onDestruction: if (searched && adapter) adapter.discovering = false
 
     tools: [
@@ -44,11 +50,16 @@ Menu {
                 : modelData.connected ? "Connected" + (modelData.batteryAvailable ? " · " + Math.round(modelData.battery * 100) + "%" : "")
                 : modelData.paired ? "Paired" : "Click to pair"
             selected: modelData.connected
+            readonly property bool tunable: modelData.connected && Store.nothingDevice(modelData.name)
+            onRightClicked: if (tunable) menu.settings(modelData)
+            onTunableChanged: if (tunable) Store.peekEarbuds(modelData)
+            Component.onCompleted: if (tunable) Store.peekEarbuds(modelData)
             onClicked: {
                 if (modelData.connected) modelData.disconnect();
                 else if (modelData.paired) modelData.connect();
                 else { modelData.trusted = true; modelData.pair(); }
             }
+            IconButton { visible: row.tunable; code: 0xEC38; onClicked: menu.settings(row.modelData) }
             IconButton { visible: row.modelData.paired && !row.modelData.connected; code: 0xEB41; onClicked: row.modelData.forget() }
         }
     }

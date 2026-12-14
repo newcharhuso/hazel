@@ -94,4 +94,23 @@ Singleton {
             property bool syncBrightness: false
         }
     }
+    readonly property var earbudsSeen: ({}) // by address, what menus/Earbuds.qml last read; not saved
+    // Reads them ahead, while their row is on screen, so that their menu opens with everything in it.
+    function peekEarbuds(device) {
+        if (peek.running) return;
+        peek.address = device.address;
+        peek.command = ["/usr/bin/python3", "-I", Quickshell.shellDir + "/earbuds.py", device.address, device.name, "once"];
+        peek.running = true;
+    }
+    Process {
+        id: peek
+        property string address: ""
+        stdout: SplitParser {
+            onRead: line => {
+                try { const seen = JSON.parse(line); if (!seen.gone) root.earbudsSeen[peek.address] = seen; } catch (e) { console.warn("earbuds: " + e); }
+            }
+        }
+    }
+    // Whose settings menus/Earbuds.qml knows: the names Nothing's and CMF's earphones go by.
+    function nothingDevice(name) { return /headphone (\(|pro)|clip pro|neckband pro|cmf buds|^ear \(|^nothing ear/i.test(name); }
 }

@@ -271,6 +271,17 @@ every theme lines the windows' top and bottom up with the sidebar's cards. The s
 Hyprland; your Hyprland config is not changed, and settings in it below Hazel's line win over the theme. Going to
 Hazel or Nothing, or switching it off, reloads Hyprland to bring your own values back, which drops anything set on
 the running Hyprland by hand.
+
+The lock screen's password cells show four shapes for each theme. For your own, put `0.svg` to `3.svg` in
+`~/.config/hazel/shapes/<theme>/` (`Hazel`, `Nothing`, `NieR` or `Phantom`): 80 x 80, with the drawing in the middle.
+
+**Nothing and CMF earphones.** Once they are connected, right-click their row in the Bluetooth menu (or press the
+button on it) for what the Nothing and CMF apps set: battery, noise control, equaliser, bass boost, spatial audio,
+audio codec, dual connection, pinch and button controls, ringing them to find them and the ear tip fit test. Each
+model shows only what it has and answers to. There are no firmware updates or hearing-test profiles. Tried on the Ear (a)
+only; the other models follow what the community projects [ear (web)](https://github.com/radiance-project/ear-web)
+and [Something X](https://pypi.org/project/something-x) found.
+
 A theme can have its own wallpaper: in the wallpaper picker, turn on "For <theme>" before choosing
 (`themeWallpapers` in `state.json`). NieR keeps one for light and one for dark ("For NieR light", "For NieR dark");
 a pick made for NieR as a whole counts for both until one gets its own. The picker also has Settings → Look's theme buttons (and Light/Dark for NieR),

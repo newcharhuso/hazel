@@ -24,6 +24,14 @@ Scope {
     }
     readonly property var chosen: { try { return path_ok ? JSON.parse(palette.text()) : null; } catch (e) { return null; } }
     readonly property bool path_ok: root.name !== "Hazel"
+    // The user's own cell shapes for the theme in use: 0.svg to 3.svg in ~/.config/hazel/shapes/<theme>/.
+    readonly property string ownShapesDir: root.home + "/.config/hazel/shapes/" + name
+    FileView { id: shape0; path: root.ownShapesDir + "/0.svg"; blockLoading: true; printErrors: false }
+    FileView { id: shape1; path: root.ownShapesDir + "/1.svg"; blockLoading: true; printErrors: false }
+    FileView { id: shape2; path: root.ownShapesDir + "/2.svg"; blockLoading: true; printErrors: false }
+    FileView { id: shape3; path: root.ownShapesDir + "/3.svg"; blockLoading: true; printErrors: false }
+    // All four or none, so that a half-filled folder does not leave empty cells.
+    readonly property string ownShapes: [shape0, shape1, shape2, shape3].every(f => f.text() !== "") ? ownShapesDir : ""
     // Another theme in use: its palette's colours, and its style (dots, corner size).
     readonly property bool other: chosen !== null && chosen.dark !== undefined
     // Light or dark, where the palette has both: "themeMode", as in the shell.

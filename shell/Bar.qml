@@ -29,6 +29,7 @@ PanelWindow {
     property Item menuCard: null
     property Item menuSpot: null
     property var menuArg: null
+    property string earbuds: "" // the address of the earphones menus/Earbuds.qml was opened for
     property bool byKey: false // opened by a key binding: it gets the keyboard
     property real openness: 0
     property var spots: []

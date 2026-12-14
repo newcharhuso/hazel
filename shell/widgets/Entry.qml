@@ -14,6 +14,7 @@ Rectangle {
     property color mark: "transparent" // a coloured edge, to tell kinds of rows apart
     default property alias actions: trailing.data
     signal clicked
+    signal rightClicked
 
     // NieR's menus turn the chosen or pointed row over, paper on ink; Phantom's put a red slash under it. What
     // stands in the row asks these.
@@ -112,7 +113,7 @@ Rectangle {
     Star { visible: root.bare && Theme.phantom; x: 9 + root.stagger; rotation: root.inverted ? -15 : 0; anchors.verticalCenter: parent.verticalCenter; width: 14; height: 14; color: root.inverted ? Theme.turnInk : Theme.primary }
     Rectangle { visible: root.bare && Theme.nier; x: 11; anchors.verticalCenter: parent.verticalCenter; width: 9; height: 9; color: root.ink }
     Rectangle { visible: root.mark.a > 0; x: 4; anchors.verticalCenter: parent.verticalCenter; width: 3; height: parent.height - 16; radius: Theme.round(1.5); color: root.inverted ? Theme.surface : root.mark }
-    MouseArea { id: mouse; anchors.fill: parent; enabled: root.clickable; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.clicked() }
+    MouseArea { id: mouse; anchors.fill: parent; enabled: root.clickable; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; acceptedButtons: Qt.LeftButton | Qt.RightButton; onClicked: event => event.button === Qt.RightButton ? root.rightClicked() : root.clicked() }
     Glyph {
         id: glyph; x: 10 + root.stagger; anchors.verticalCenter: parent.verticalCenter; visible: root.code > 0; code: Math.max(root.code, 32)
         size: Theme.phantom ? 14 : 16; color: Theme.phantom ? (root.inverted ? Theme.ink : Theme.surface) : root.ink

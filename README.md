@@ -152,8 +152,8 @@ your lock screen or boot menu.
 
 ## License and credits
 
-Hazel is licensed under the [GNU General Public License, version 2 only](LICENSE) (GPL-2.0-only), the
-license of the Linux kernel. Two parts keep their own:
+Hazel is licensed under the [GNU General Public License, version 3 or later](LICENSE) (GPL-3.0-or-later): use,
+change and share it freely, and whoever passes it on passes on the source too. Some parts keep their own:
 
 - The lock screen in `lock/` is based on the one in
   [pond-interface](https://github.com/bflycomputer/pond-interface). It stays under pond's

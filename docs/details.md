@@ -145,7 +145,7 @@ humidity, sunrise and sunset, the next 24 hours and the week, with the chance of
 updated, and when that failed.
 
 Right click the desktop to add a widget or change the wallpaper. The **Phone** widget is the sidebar's KDE Connect menu on the desktop (battery, actions, the phone's
-notifications and replies), moved and resized like the others, and hidden while no phone is reachable; the text messages open in the sidebar. A **sticky note** is a Markdown file, new ones in
+notifications and replies), moved and resized like the others, and hidden once no phone has been reachable for ten seconds; the text messages open in the sidebar. A **sticky note** is a Markdown file, new ones in
 `~/Documents/Notes` (`"notesDir"` in the config), shown formatted and written as plain text (pictures show as links,
 so that opening a note fetches nothing): click to write (`Esc` or a click elsewhere is
 done) and it saves as you type. Its folder button opens another `.md` or `.txt` file, `Ctrl`+wheel changes the text
@@ -154,7 +154,7 @@ changed elsewhere while you are writing, it is left as it is and your text goes 
 and resized like the table. A **table** widget shows a `.csv`, `.tsv` or Excel
 (`.xlsx`, `.xlsm`) file you pick: drag its title bar to move it, its right edge, bottom edge or any corner to resize it; the wheel scrolls,
 `Shift`+wheel scrolls sideways, `Ctrl`+wheel or the buttons zoom. The first row is taken as the headings, the file is
-read again when it changes, and very large files are shown only in part, which the title says. Widgets stay where you
+read again when it changes, and very large files are shown only in part, which the title says. They make way while a window is tiled on their screen's workspace. Widgets stay where you
 left them, under your windows; the cross removes one without touching the file.
 Their blur comes from a layer rule in `hypr/hazel-shell.lua`.
 
@@ -262,6 +262,8 @@ buttons, a faint dot grid on the cards and red for the active workspace. A palet
 win. `"dotGrid": true` (Settings → Look) adds a faint notebook grid of dots on the cards and desktop widgets, in any theme. The lock
 screen follows the theme too (colours, clock face, cards, and the theme's own wallpaper); it reads the palette from
 `~/.local/share/hazel/palette/`, so it stays Hazel's if the palette is not there. Boot screens keep Hazel's colours.
+`"activateLinux": true` (Settings → Look) puts a joke "Activate Linux" watermark in the bottom right corner of every
+screen's desktop, under windows; clicks go through it.
 "Windows follow the theme" (Settings → Look, `"windowTheme": true`) gives windows the theme's border colours,
 NieR's and Phantom's square corners, wider gaps and shadow (NieR's soft and dark, Phantom's hard and red), and in
 every theme lines the windows' top and bottom up with the sidebar's cards. The sidebar writes this to

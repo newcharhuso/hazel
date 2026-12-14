@@ -11,8 +11,13 @@ DeskFrame {
     readonly property bool editing: phone.answering !== "" // a reply is being written and needs the keyboard
     function leave() { phone.answering = ""; }
 
-    // The desktop hides the widget while there is no phone to show (it keeps looking, and brings it back).
-    readonly property bool present: phone.phone !== null
+    // The desktop hides the widget while there is no phone to show (it keeps looking, and brings it back). A phone
+    // that drops out gets ten seconds to return first, so a short gap in the network does not make it blink.
+    readonly property bool reachable: phone.phone !== null
+    property bool present: false
+    onReachableChanged: if (reachable) { lingering.stop(); present = true; } else lingering.restart()
+    Component.onCompleted: present = reachable
+    Timer { id: lingering; interval: 10000; onTriggered: card.present = false }
     title: "Phone"
     minWidth: 300
     minHeight: 200

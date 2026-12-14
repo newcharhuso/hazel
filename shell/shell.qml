@@ -81,6 +81,14 @@ ShellRoot {
     }
     LazyLoader { active: Config.standalone; Popups {} }
     LazyLoader { active: Config.standalone; Osd {} }
+    // the "Activate Linux" watermark, on every screen's desktop
+    Variants {
+        model: Config.standalone && Config.values.activateLinux === true ? root.screens : []
+        delegate: Watermark {
+            required property var modelData
+            screen: modelData
+        }
+    }
 
     // shell/hazel menu launcher
     IpcHandler {

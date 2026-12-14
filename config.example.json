@@ -36,6 +36,7 @@
   "solidIcons": false,
   "volumeStop": true,
   "osd": true,
+  "activateLinux": false,
   "idle": { "dim": 240, "lock": 300, "screenOff": 360, "suspend": 0, "dimLevel": 0.35 },
   "lockBlinks": 2,
   "lockBlinkColor": "#cba6f7",

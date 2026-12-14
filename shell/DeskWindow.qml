@@ -15,7 +15,9 @@ PanelWindow {
     // On its own screen, or on the first one while that is unplugged.
     screen: Quickshell.screens.find(s => s.name === entry?.screen) ?? Quickshell.screens[0]
 
-    visible: card.item?.present ?? true // a widget may hide itself, as the phone's does with no phone
+    // A widget may hide itself, as the phone's does with no phone. All of them make way for a tiled window, as the
+    // sidebar does, or their edges would show in the gaps around it. One being typed in stays until that ends.
+    visible: (card.item?.present ?? true) && (typing || !Compositor.tiled(root.screen?.name))
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: 0

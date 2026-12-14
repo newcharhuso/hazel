@@ -61,12 +61,14 @@ def plain(text):
 def answering(listing, number):
     """False if the phone's address, over the local network, does not answer. KDE Connect keeps calling a phone
     reachable for a while after it left the network, and that must not show as a phone there to use. A phone
-    that is not on a LAN link, or whose address is not known, is taken as it is."""
+    that is not on a LAN link, or whose address is not known, is taken as it is.
+
+    A locked phone saves power on Wi-Fi and can take several seconds to answer, so it is waited for."""
     found = re.search(r"%s on (\d+\.\d+\.\d+\.\d+) via LAN" % re.escape(number), listing)
     if not found:
         return True
     try:
-        socket.create_connection((found.group(1), 1716), timeout=1.5).close()
+        socket.create_connection((found.group(1), 1716), timeout=8).close()
     except ConnectionRefusedError:
         pass # nothing listening, but the phone is there to say so
     except OSError:

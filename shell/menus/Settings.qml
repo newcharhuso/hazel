@@ -267,6 +267,12 @@ Menu {
             onClicked: Config.set("windowTheme", !on)
         }
         Switch {
+            title: "Activate Linux"
+            detail: "A joke watermark in the corner, like an unactivated Windows"
+            on: Config.values.activateLinux === true
+            onClicked: Config.set("activateLinux", !on)
+        }
+        Switch {
             title: "Solid icons"
             detail: "Material icons like Nothing's Quick Settings, instead of thin lines"
             on: Theme.solidIcons

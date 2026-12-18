@@ -5,8 +5,7 @@ import qs.widgets
 
 Card {
     id: card
-    readonly property var player: Mpris.players.values.find(p => p.isPlaying && p.trackTitle)
-        ?? Mpris.players.values.find(p => p.trackTitle) ?? null
+    readonly property var player: Cover.player
     readonly property bool media: player !== null
     padding: 0
     implicitHeight: slim ? 46 : 68

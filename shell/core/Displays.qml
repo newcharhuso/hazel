@@ -24,6 +24,11 @@ Singleton {
     property var refused: [] // monitors whose colours another program holds
     property string error: ""
     property int watching: 0 // views showing brightness right now
+    // The popup (Osd) is for changes made elsewhere, with the brightness keys or the like; one made from the menus is
+    // in front of the user already. So it keeps quiet for a moment after the sidebar changed the backlight itself,
+    // and what else changes brightness through here and wants the popup says so with `nudged`.
+    property double quietUntil: 0
+    signal nudged(real level)
 
     function method(name) {
         if (internal(name) && backlight) return "backlight";
@@ -40,6 +45,7 @@ Singleton {
         const how = method(name);
         value = Math.max(how === "software" ? 0.2 : 0.01, Math.min(1, value));
         if (how === "backlight") {
+            quietUntil = Date.now() + 1500;
             backlightValue = value;
             dimmer.wanted = Math.round(value * 100);
             dimmer.next();

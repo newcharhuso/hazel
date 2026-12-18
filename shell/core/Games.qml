@@ -4,7 +4,8 @@ import Quickshell
 import Quickshell.Io
 
 // Steam's and Heroic's downloads, in the shape the download list wants (see Downloads, which merges them in). Read
-// from the files the two keep, never by talking to them (games.py), so they can only be watched, not paused.
+// from the files the two keep (games.py); where one has its debug port open, it is also asked and told things
+// through that (steam.py, heroic.py).
 Singleton {
     id: root
 
@@ -24,6 +25,8 @@ Singleton {
     // Closed port: the download list says so once, while a Steam download is on, until it is dismissed for good.
     readonly property bool hint: !canControl && !Store.steamPortTold && refused >= 3 && active.some(i => i.game === "Steam")
     function hintDone() { Store.steamPortTold = true; Store.save(); }
+    // Heroic's queue as it tells it itself, when its debug port is on; {} until it answers.
+    property var heroicLive: ({})
 
     function consume(reply) {
         const now = Date.now(), items = [], current = {};
@@ -33,7 +36,8 @@ Singleton {
             points[id] = seen;
             let speed = 0;
             if (state === "downloading" && seen.length > 1) speed = Math.max(0, (seen[seen.length - 1][1] - seen[0][1]) / ((seen[seen.length - 1][0] - seen[0][0]) / 1000));
-            const left = speed > 0 && total > done && game === "Steam" ? (total - done) / speed : 0;
+            const left = speed > 0 && total > done ? (total - done) / speed : 0;
+            // Heroic's progress is not known from here; it comes in through `exact`.
             const item = Object.assign({ gid: id, name: name, game: game, done: done, total: total, unknown: game !== "Steam" || total <= 0, speed: speed, upSpeed: 0, eta: left,
                 torrent: false, status: state === "downloading" ? "active" : state === "paused" ? "paused" : "waiting" }, extra);
             if (item.exact) {
@@ -53,8 +57,18 @@ Singleton {
                 { phase: g.installing ? "Installing" : "", path: g.path, control: canControl && !!mine, appid: g.id.slice(6),
                   exact: own ? exactly(live.overview) : null });
         }
-        for (const h of reply.heroic ?? [])
-            add(h.id, h.name, "Heroic", h.state, 0, h.total, h.grown, { phase: h.kind === "update" ? "Update" : "", path: h.path });
+        const heroics = reply.heroic ?? [];
+        for (const h of heroics) {
+            // What Heroic itself says wins, where it can be asked.
+            const app = h.id.slice(7), at = heroicLive.ok ? heroicLive.queue.indexOf(app) : -1;
+            const state = at < 0 ? h.state : at > 0 || heroicLive.state === "idle" ? "queued" : heroicLive.state === "paused" ? "paused" : "downloading";
+            add(h.id, h.name, "Heroic", state, 0, h.total, null, { phase: h.kind === "update" ? "Update" : "", path: h.path, appid: app,
+                control: at >= 0,
+                canMove: at > (heroicLive.state === "running" ? 1 : 0), // never past the one being downloaded
+                exact: h.progress ? Object.assign({ phase: h.kind === "update" ? "Update" : "" }, h.progress) : null });
+        }
+        if (heroics.length === 0) heroicLive = ({});
+        else if (!porter.running) porter.running = true;
 
         // Gone from the queue and now installed or marked done: finished. Gone otherwise: cancelled, so no word of it.
         if (!first) {
@@ -62,7 +76,8 @@ Singleton {
             for (const id in before) {
                 if (current[id]) continue;
                 const steam = (reply.steam ?? []).find(g => g.id === id && g.state === "installed");
-                const heroic = (reply.heroicDone ?? []).find(h => h.id === id);
+                // Heroic keeps older results too: only one that has just ended is this download's.
+                const heroic = (reply.heroicDone ?? []).find(h => h.id === id && now - h.ended < 120000);
                 if (steam) ended.push({ gid: id, name: steam.name, game: "Steam", size: steam.size || steam.total, path: steam.path });
                 else if (heroic) ended.push({ gid: id, name: heroic.name, game: "Heroic", size: heroic.size, path: heroic.path });
             }
@@ -92,10 +107,10 @@ Singleton {
     function markSeen() { Qt.callLater(() => { if (unseen.length) unseen = []; }); }
     function owns(gid) { return /^(steam|heroic):/.test(String(gid)); }
     function show(item) { if (item.game === "Steam") Quickshell.execDetached(["xdg-open", "steam://nav/downloads"]); }
-    // pause, resume, up, down or remove, through Steam's debug port; then look again at once.
+    // pause, resume, up, down (Steam) or remove (Heroic), through the program's debug port; then look again at once.
     function steer(item, op) {
-        if (!canControl || !/^\d+$/.test(item.appid ?? "")) return;
-        steerer.command = ["python3", Quickshell.shellDir + "/steam.py", "do", op, item.appid];
+        if (item.control !== true) return;
+        steerer.command = ["python3", Quickshell.shellDir + (item.game === "Steam" ? "/steam.py" : "/heroic.py"), "do", op, item.appid];
         steerer.running = true;
     }
 
@@ -124,6 +139,19 @@ Singleton {
         }
     }
     Process {
+        id: porter
+        command: ["python3", Quickshell.shellDir + "/heroic.py", "status"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let reply;
+                try { reply = JSON.parse(text); } catch (e) { reply = {}; }
+                const changed = JSON.stringify(reply) !== JSON.stringify(root.heroicLive);
+                root.heroicLive = reply;
+                if (changed && !reader.running) reader.running = true;
+            }
+        }
+    }
+    Process {
         id: steerer
         onRunningChanged: if (!running && !viewer.running) viewer.running = true
     }
@@ -135,5 +163,5 @@ Singleton {
         triggeredOnStart: true
         onTriggered: { if (!viewer.running) viewer.running = true; else if (!reader.running) reader.running = true; }
     }
-    onEnabledChanged: if (!enabled) { active = []; before = ({}); points = ({}); first = true; unseen = []; }
+    onEnabledChanged: if (!enabled) { active = []; before = ({}); points = ({}); first = true; unseen = []; heroicLive = ({}); }
 }

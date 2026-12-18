@@ -4,8 +4,8 @@
     games.py   prints {"steam": [...], "heroic": [...], "heroicDone": [...], "running": {"steam", "heroic"}}
 
 Nothing here talks to either program or changes a file of theirs. Steam keeps a manifest per game, with the bytes
-fetched so far. Heroic keeps only its queue and what finished, not how far a download has got, so its entries have
-no progress; the size of the game's folder is given for a speed estimate.
+fetched so far. Heroic keeps its queue and what finished; how far the download has got is only in the log its
+downloader writes, which is read for that.
 """
 import json
 import os
@@ -130,6 +130,62 @@ def allocated(folder, until):
     return total
 
 
+def downloading(app):
+    """Whether one of Heroic's downloaders is at work on this game. They are scripts, so it is their command line that
+    names them (python3 ./legendary install ID), not the process."""
+    done = subprocess.run(["pgrep", "-f", r"(legendary|gogdl|nile)( .*)? %s( |$)" % re.escape(app)], capture_output=True)
+    return done.returncode == 0
+
+
+def heroic_log(app, runner):
+    """The newest log of a game's installs and updates, or None."""
+    for base in (os.environ.get("XDG_STATE_HOME") or HOME + "/.local/state", HOME + "/.var/app/com.heroicgameslauncher.hgl/.local/state"):
+        folder = f"{base}/Heroic/logs/games/{app}_{runner}"
+        try:
+            logs = [f"{folder}/{n}" for n in os.listdir(folder) if n.endswith(".log")]
+        except OSError:
+            continue
+        if logs:
+            return max(logs, key=os.path.getmtime)
+    return None
+
+
+def progress(path, size, since):
+    """What the downloader last wrote: {"done", "total", "speed", "eta"}, or None. `since` is when this download
+    started, so that an older log is not taken for it."""
+    try:
+        changed = os.path.getmtime(path)
+        if changed < since - 5:
+            return None
+        with open(path, "rb") as file:
+            head = file.read(1 << 13).decode(errors="replace")
+            file.seek(max(0, os.path.getsize(path) - (1 << 13)))
+            tail = file.read().decode(errors="replace")
+    except OSError:
+        return None
+
+    def last(pattern, text):
+        found = re.findall(pattern, text)
+        return found[-1] if found else None
+
+    percent = last(r"Progress: ([0-9]+(?:\.[0-9]+)?)", tail)
+    if percent is None:
+        return None
+    # After a resume legendary counts only what is left, and says at the start how much was there already.
+    mib = 1 << 20
+    left = last(r"Install size: ([0-9.]+) MiB", head)
+    there = last(r"([0-9.]+) MiB \(unchanged / skipped\)", head)
+    total = (float(left) + float(there or 0)) * mib if left else size
+    done = (float(there or 0) * mib if left else 0) + float(percent) / 100 * (float(left) * mib if left else size)
+    out = {"done": int(done), "total": int(total), "speed": 0, "eta": 0}
+    if time.time() - changed < 15:  # an old line says nothing about now
+        rate = last(r"\+ Download\s*- ([0-9.]+) MiB/s", tail)
+        eta = last(r"ETA: (\d+):(\d\d):(\d\d)", tail)
+        out["speed"] = int(float(rate or 0) * mib)
+        out["eta"] = int(eta[0]) * 3600 + int(eta[1]) * 60 + int(eta[2]) if eta else 0
+    return out
+
+
 def heroic(alive):
     path = heroic_file()
     if not path or not alive:
@@ -139,9 +195,7 @@ def heroic(alive):
             store = json.load(file)
     except (OSError, ValueError):
         return [], []
-    engine = running("legendary", "gogdl", "nile", "comet")
-    until = time.monotonic() + 1.5
-    queue, first = [], True
+    queue = []
 
     def entry(item):
         params = item["params"] if isinstance(item.get("params"), dict) else json.loads(item["params"])
@@ -150,14 +204,17 @@ def heroic(alive):
         folder = next((p for p in (install, os.path.join(params.get("path") or "", info.get("folder_name") or "-")) if p and os.path.isdir(p)), "")
         return params, info, folder
 
-    for item in store.get("queue", []):
+    for index, item in enumerate(store.get("queue", [])):
         try:
             params, info, folder = entry(item)
-            state = "paused" if item.get("status") == "paused" else "downloading" if first and engine else "queued"
-            first = first and state == "paused"
-            queue.append({"id": "heroic:" + params["appName"], "name": info.get("title") or params["appName"],
-                          "total": int(params.get("sizeBytes") or 0), "state": state, "kind": item.get("type", ""),
-                          "path": folder, "grown": allocated(folder, until) if folder and state == "downloading" else None})
+            app, size = params["appName"], int(params.get("sizeBytes") or 0)
+            started = (item.get("startTime") or 0) / 1000
+            at_work = downloading(app)
+            # The first in line that was started and has no downloader has been paused.
+            state = "downloading" if at_work else "paused" if index == 0 and started else "queued"
+            log = heroic_log(app, params.get("runner", "")) if started else None
+            queue.append({"id": "heroic:" + app, "name": info.get("title") or app, "total": size, "state": state,
+                          "kind": item.get("type", ""), "path": folder, "progress": progress(log, size, started) if log else None})
         except (KeyError, TypeError, ValueError):
             continue
     finished = []
@@ -166,7 +223,8 @@ def heroic(alive):
             params, info, folder = entry(item)
             if item.get("status") == "done":
                 finished.append({"id": "heroic:" + params["appName"], "name": info.get("title") or params["appName"],
-                                 "size": int(params.get("sizeBytes") or 0), "path": folder})
+                                 "size": int(params.get("sizeBytes") or 0), "path": folder,
+                                 "ended": int(item.get("endTime") or 0)})
         except (KeyError, TypeError, ValueError):
             continue
     return queue, finished

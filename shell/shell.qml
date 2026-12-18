@@ -15,7 +15,7 @@ ShellRoot {
     readonly property string only: Quickshell.env("HAZEL_PREVIEW") || Quickshell.env("HAZEL_MONITOR") || ""
     readonly property var screens: Quickshell.screens.filter(s => only === "" || s.name === only)
     // Singletons wake when first used; these have work to do from the start.
-    readonly property var services: [Idle.active, Notices.unread, Sky.now, Store.dnd, Downloads.snap, Permission.flow, Vpn.state, Tunnels.installed, Displays.tinting, Power.automatic, Cover.url, Calendars.revision, Thumbs.files]
+    readonly property var services: [Idle.active, Notices.unread, Sky.now, Store.dnd, Downloads.snap, Permission.flow, Vpn.state, Tunnels.installed, Displays.tinting, Power.automatic, Cover.url, Calendars.revision, Thumbs.files, PhoneReport.enabled, Edgepad.enabled]
 
     function focusedBar() {
         const focused = Hyprland.focusedMonitor?.name;
@@ -81,6 +81,14 @@ ShellRoot {
     }
     LazyLoader { active: Config.standalone; Popups {} }
     LazyLoader { active: Config.standalone; Osd {} }
+    Switcher { id: windowSwitch }
+    // A finger on the touchpad's bottom edge works the switcher: sliding picks, lifting switches.
+    Connections {
+        target: Edgepad
+        function onSwitchStarted() { if (Config.values.switcher !== false) windowSwitch.step(1); }
+        function onSwitchMoved(steps) { for (let i = 0; i < Math.abs(steps) && windowSwitch.open; i++) windowSwitch.step(steps > 0 ? 1 : -1); }
+        function onSwitchEnded() { windowSwitch.commit(); }
+    }
     // the "Activate Linux" watermark, on every screen's desktop
     Variants {
         model: Config.standalone && Config.values.activateLinux === true ? root.screens : []
@@ -98,5 +106,11 @@ ShellRoot {
         function dnd(): void { Store.dnd = !Store.dnd; Store.save(); }
         function caffeine(): void { Idle.caffeine = !Idle.caffeine; }
         function night(): void { Displays.toggleNight(); }
+        // The Super+Tab switcher: next, prev, commit or cancel; "release" is Super let go, which opens the launcher if nothing was being switched.
+        function switcher(op: string): void {
+            if (op === "release" && !windowSwitch.open) { if (Date.now() - windowSwitch.closedAt > 500) root.focusedBar()?.openKind("launcher"); return; } // a tap of Super
+            if (!Config.standalone || Config.values.switcher === false) return;
+            if (op === "next") windowSwitch.step(1); else if (op === "prev") windowSwitch.step(-1); else if (op === "release" || op === "commit") windowSwitch.release(); else if (op === "cancel") windowSwitch.cancel();
+        }
     }
 }

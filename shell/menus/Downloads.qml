@@ -262,8 +262,10 @@ Menu {
                         Label { anchors.verticalCenter: parent.verticalCenter; rightPadding: 2; visible: !row.unknown; text: Math.floor(row.done * 100) + "%"; font.pixelSize: 13; font.bold: true; color: row.accent }
                         Badge { anchors.verticalCenter: parent.verticalCenter; visible: row.torrent || row.game; text: row.game ? row.item.game : "Torrent" }
                         IconButton { code: 0xEA99; visible: row.item.game === "Steam" && row.item.control !== true; onClicked: Games.show(row.item) }
-                        IconButton { visible: row.item.control === true && row.item.status === "waiting"; code: 0xEA25; onClicked: Games.steer(row.item, "up") }
-                        IconButton { visible: row.item.control === true; code: row.item.status === "paused" ? 0xED46 : 0xED45; onClicked: Games.steer(row.item, row.item.status === "paused" ? "resume" : "pause") }
+                        IconButton { visible: row.item.control === true && row.item.status === "waiting" && row.item.canMove !== false; code: 0xEA25; onClicked: Games.steer(row.item, "up") }
+                        // Heroic pauses its queue as a whole, so only the one at its head has the button.
+                        IconButton { visible: row.item.control === true && !(row.item.game === "Heroic" && row.item.status === "waiting"); code: row.item.status === "paused" ? 0xED46 : 0xED45; onClicked: Games.steer(row.item, row.item.status === "paused" ? "resume" : "pause") }
+                        IconButton { code: 0xEB55; visible: row.item.control === true && row.item.game === "Heroic"; danger: menu.confirming === row.modelData; onClicked: row.flip("confirming") }
                         IconButton { visible: !row.game; code: row.running || row.item.status === "waiting" ? 0xED45 : 0xED46; onClicked: Downloads.command(row.item.status === "paused" ? "resume" : "pause", { gid: row.modelData }) }
                         IconButton { code: 0xEADE; visible: !row.torrent && !row.game; prominent: menu.linking === row.modelData; onClicked: row.flip("linking") }
                         IconButton { code: 0xEB55; visible: !row.torrent && !row.game; danger: menu.confirming === row.modelData; onClicked: row.flip("confirming") }
@@ -311,11 +313,17 @@ Menu {
                     }
                 }
                 Confirm {
-                    visible: menu.confirming === row.modelData
+                    visible: menu.confirming === row.modelData && !row.game
                     question: (row.torrent ? "Remove “" : "Cancel “") + row.item.name + "”?"
                     IconButton { label: "Back"; onClicked: menu.confirming = "" }
                     IconButton { label: "Keep files"; outline: true; onClicked: { Downloads.command("cancel", { gid: row.modelData }); menu.confirming = ""; } }
                     IconButton { label: "Delete files too"; danger: true; onClicked: { Downloads.command("cancel", { gid: row.modelData, deleteFiles: true }); menu.confirming = ""; } }
+                }
+                Confirm {
+                    visible: menu.confirming === row.modelData && row.game
+                    question: "Remove “" + row.item.name + "” from Heroic's queue? What has been downloaded stays."
+                    IconButton { label: "Back"; onClicked: menu.confirming = "" }
+                    IconButton { label: "Remove"; danger: true; onClicked: { Games.steer(row.item, "remove"); menu.confirming = ""; } }
                 }
                 LinkField { visible: menu.linking === row.modelData; hint: "Paste the new download link, then Enter"; onEntered: url => { Downloads.command("link", { gid: row.modelData, link: url }); menu.linking = ""; } }
             }

@@ -44,18 +44,25 @@ the shell reads its snapshot, sends it `downloads-ctl` commands, edits `~/.confi
 the lists, the approval prompt (with its chime) and the settings itself. Without the engine the menu says so.
 
 Steam's and Heroic's game downloads are listed with the others, and counted in the speed on the sidebar, while the
-program is running. They are only watched, read from what the two keep on disk (`shell/games.py`), never changed:
+program is running, read from what the two keep on disk (`shell/games.py`). Their files are never changed:
 - **Steam** (every library folder): percentage, speed, time left, and queued or paused. If Steam's remote
   debugging is on (an empty `~/.steam/steam/.cef-enable-remote-debugging`, then restart Steam; it listens on
   this computer only, but any program you run could then control Steam), the progress is Steam's own exact figure
   and each row can be paused, resumed or moved up (`shell/steam.py`), checked on every start. Without it the
   progress is estimated from Steam's partial files and the row's button opens Steam's downloads page; the list
   says so once, with a button to dismiss it for good.
-- **Heroic**: what is queued, running or paused, and its size. Heroic keeps no live progress, so there is no
-  percentage; the speed is an estimate from the growth of the game's folder.
+- **Heroic**: percentage, speed, time left, and queued or paused, taken from the log its downloader writes (no speed
+  is logged by every store's downloader alike; what is missing is left out). To pause, resume, reorder and remove
+  from the list, start Heroic with `--remote-debugging-port=8081` (`shell/heroic.py`), for example in a copy of its
+  menu entry in `~/.local/share/applications/`. That port also listens on this computer only, but any program you
+  run could then control Heroic, and with it your store accounts. Removing keeps the downloaded files.
 
 A finished game moves to the completed list (its button opens the game's folder). `"gameDownloads": false`, or the
 switch in Settings → Behaviour, turns this off.
+
+When a download finishes, whichever of these it was, the phone paired through KDE Connect gets a notification naming
+it. If the phone is not reachable it is told when it is, in one message for all that waited. `"phoneDownloads": false`,
+or its switch in Settings → Behaviour, turns this off.
 
 Notifications offer what their sender does: opening on click, its buttons, and a reply line where it takes
 inline replies, both in the popup and afterwards in the notifications menu while the sender keeps it open.
@@ -345,3 +352,27 @@ developer mode and use "Load unpacked" on `palette/helium`.
 | `palette/` | the Hazel colour palette |
 | `hypr/` | key bindings and autostart |
 | `install.sh` | try, check, install and uninstall |
+
+## Window switcher
+
+Super+Tab (`hypr/hazel-shell.lua`) opens a strip of windows, the one used last first: Tab steps on, Shift+Tab back,
+letting go of Super picks the window (tapping Super alone still opens the launcher), and Escape, Return, the arrow keys and the mouse also work. It lists the windows of
+every workspace and monitor, with their workspace; `"switcherAll": false` limits it to the workspace you are on, and
+`"switcherPreview": true` shows a picture of each window (taken as the strip opens; Hyprland may have none to give
+for a window on another workspace, which then shows its icon). `"switcher": false` turns it off. The binds are Hyprland's, so a Hyprland reload is needed once to pick them up.
+
+## Touchpad edge gestures
+
+`"edgeGestures": true` (or its switch in Settings → Behaviour) reads the touchpad (`shell/edgepad.py`): slide a finger
+along the left edge for volume (a tap there mutes), along the right edge for brightness, along the bottom edge to
+pick a window in the switcher, which switches when the finger lifts, and swipe along the top edge to skip to the
+next or previous track (the popup then names it); a tap on the top edge plays or pauses, a tap on the left edge mutes. The popups are the usual ones.
+
+It reads the touchpad's `/dev/input/event*` file, so the user needs read access to it. Many systems give it to the
+logged-in user already; where not, the `input` group does (`sudo usermod -aG input $USER`, then log in again), with the
+cost that every program you run can then read the keyboard too. The settings page says when it cannot read it. The
+events are still read as the kernel gives them. Hyprland is told to leave the touchpad out while a gesture goes on, so
+the pointer stays put: from the first touch on the left and right edges, and on the top and bottom edges, which hold
+the pad's buttons, once the finger has moved a little, so that pressing there still clicks. The touchpad is given back
+when the finger lifts, and whenever the helper stops. This switches the device's `enabled` setting through Hyprland, so a
+`hl.device` block of your own for the touchpad is replaced for that moment.

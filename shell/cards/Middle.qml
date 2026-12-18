@@ -6,8 +6,7 @@ import qs.widgets
 
 Card {
     id: card
-    readonly property var player: Mpris.players.values.find(p => p.isPlaying && p.trackTitle)
-        ?? Mpris.players.values.find(p => p.trackTitle) ?? null
+    readonly property var player: Cover.player
     SystemClock { id: now; precision: SystemClock.Minutes }
     // What fits in "room": the clock, then the bell, then the cover of what is playing.
     property real room: 100000

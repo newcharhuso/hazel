@@ -39,12 +39,28 @@ hl.layer_rule({ name = "hazel-widgets-blur", match = { namespace = "^hazel-(widg
 
 local function menu(kind) return hl.dsp.exec_cmd(hazel .. " menu " .. kind) end
 hl.bind(mainMod .. " + R", menu("launcher"))
-hl.bind("SUPER_L", menu("launcher"), { release = true })
 hl.bind(mainMod .. " + D", menu("control"))
 hl.bind(mainMod .. " + escape", menu("session"))
 hl.bind(mainMod .. " + V", menu("clipboard"))
 hl.bind(mainMod .. " + W", menu("wallpaper"))
 hl.bind(mainMod .. " + ALT + B", hl.dsp.exec_cmd(hazel .. " restart"))
+-- The window switcher: hold Super and press Tab to step on (with Shift, back); letting go of Super picks the window.
+-- Tapping Super alone opens the launcher, so its release goes to the switcher, which opens the launcher when it
+-- was not in use.
+hl.bind(mainMod .. " + Tab", hl.dsp.exec_cmd(hazel .. " switcher next"))
+hl.bind(mainMod .. " + SHIFT + Tab", hl.dsp.exec_cmd(hazel .. " switcher prev"))
+hl.bind("SUPER_L", hl.dsp.exec_cmd(hazel .. " switcher release"), { release = true })
+-- Hyprland shadows a bind on a key that is still held when another bind fires, so letting go of Super after Super+Tab
+-- would reach neither bind above. A release marked transparent is not shadowed; non_consuming lets the application
+-- see Super come up too, so none thinks it is still held.
+hl.bind("SUPER + Super_L", hl.dsp.exec_cmd(hazel .. " switcher commit"), { release = true, transparent = true, non_consuming = true })
+-- Three fingers on the touchpad, left and right: the workspace before or after, on the same screen (the default
+-- `m` prefix looks only at the workspaces of the monitor the pointer is on). No new workspace past the last one.
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+hl.config({ gestures = { workspace_swipe_use_r = false, workspace_swipe_create_new = false } })
+-- Three fingers up or down: the focus goes to the next or the previous screen.
+hl.gesture({ fingers = 3, direction = "up", action = function() hl.dispatch(hl.dsp.focus({ monitor = "+1" })) end })
+hl.gesture({ fingers = 3, direction = "down", action = function() hl.dispatch(hl.dsp.focus({ monitor = "-1" })) end })
 hl.bind(mainMod .. " + 0", hl.dsp.exec_cmd(hazel .. " boost"))
 
 hl.on("hyprland.start", function()

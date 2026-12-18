@@ -8,8 +8,14 @@ import Quickshell.Services.Mpris
 Singleton {
     id: root
 
-    readonly property var player: Mpris.players.values.find(p => p.isPlaying && p.trackTitle)
-        ?? Mpris.players.values.find(p => p.trackTitle) ?? null
+    // The players the sidebar offers: with "mediaIgnoreBrowsers" on, not those of a web browser.
+    readonly property bool ignoreBrowsers: Config.values.mediaIgnoreBrowsers === true
+    function browser(p) {
+        return /firefox|chrom|brave|vivaldi|opera|zen|librewolf|floorp|waterfox|thorium|edge|epiphany|falkon|qutebrowser|tor.?browser|mullvad.?browser/i
+            .test((p.dbusName ?? "") + " " + (p.desktopEntry ?? "") + " " + (p.identity ?? ""));
+    }
+    readonly property var players: Mpris.players.values.filter(p => p.trackTitle && !(ignoreBrowsers && browser(p)))
+    readonly property var player: players.find(p => p.isPlaying) ?? players[0] ?? null
     readonly property string url: {
         const art = player?.trackArtUrl ?? "";
         return /^https?:\/\//i.test(art) ? art : "";

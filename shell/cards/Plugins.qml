@@ -42,9 +42,10 @@ Card {
             slim: card.slim
             visible: System.phone
             code: 0xEA8A
+            caption: System.phoneCharge >= 0 ? System.phoneCharge + "%" : ""
             height: card.slim ? 36 : card.bar.compact ? 36 : 40
             chosen: card.bar.menuSpot === phone
-            tip: ["Phone"]
+            tip: ["Phone"].concat(System.phoneCharge >= 0 ? ["Battery " + System.phoneCharge + "%" + (System.phoneCharging ? ", charging" : "")] : [])
             Component.onCompleted: card.bar.register("phone", phone)
             onClicked: card.bar.open("phone", phone, null)
         }

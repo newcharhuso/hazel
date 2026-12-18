@@ -461,6 +461,7 @@ Menu {
         Heading { text: "Volume" }
         Switch { title: "Stop at 100% before going past"; on: Config.values.volumeStop !== false; onClicked: Config.set("volumeStop", !on) }
         Switch { title: "Volume and brightness popup"; on: Config.values.osd !== false; onClicked: Config.set("osd", !on) }
+        Switch { title: "Keyboard layout popup"; detail: "When the layout changes"; on: Config.values.layoutPopup !== false; onClicked: Config.set("layoutPopup", !on) }
         Heading { text: "App launcher" }
         Choice {
             title: "Order"
@@ -487,6 +488,24 @@ Menu {
             detail: "Watched only; Steam cannot be paused from here"
             on: Config.values.gameDownloads !== false
             onClicked: Config.set("gameDownloads", !on)
+        }
+        Switch {
+            title: "Tell the phone when one finishes"
+            detail: "Through KDE Connect, once the phone is reachable"
+            on: Config.values.phoneDownloads !== false
+            onClicked: Config.set("phoneDownloads", !on)
+        }
+        Heading { text: "Window switcher" }
+        Switch { title: "Super+Tab switcher"; detail: "Hold Super and press Tab; let go to pick"; on: Config.values.switcher !== false; onClicked: Config.set("switcher", !on) }
+        Switch { title: "Window previews"; detail: "A picture of each window; one on another workspace may show only its icon"; on: Config.values.switcherPreview === true; onClicked: Config.set("switcherPreview", !on) }
+        Switch { title: "Windows of every workspace"; detail: "Off: only those of the workspace you are on"; on: Config.values.switcherAll !== false; onClicked: Config.set("switcherAll", !on) }
+        Switch { title: "Media: ignore browsers"; detail: "Leave out what plays in a web browser"; on: Config.values.mediaIgnoreBrowsers === true; onClicked: Config.set("mediaIgnoreBrowsers", !on) }
+        Heading { text: "Touchpad" }
+        Switch {
+            title: "Edge gestures"
+            detail: Edgepad.trouble || "Left: volume (tap: mute). Right: brightness. Bottom: windows. Top: swipe for tracks"
+            on: Edgepad.enabled
+            onClicked: Config.set("edgeGestures", !on)
         }
         Heading { text: "Interruptions" }
         Switch { title: "Do Not Disturb"; on: Store.dnd; onClicked: { Store.dnd = !Store.dnd; Store.save(); } }

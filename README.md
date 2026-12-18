@@ -15,6 +15,8 @@ MP4, 5 MB, with stand-in data).
 - A sidebar that is full on an empty workspace and folds to a narrow one when a window is tiled.
 - A control center, and menus for apps, network, Bluetooth, sound, displays, calendar, phone and more.
 - Notifications, wallpaper, idle handling, the password prompt for permissions, and a download list that also shows Steam and Heroic games.
+- A Super+Tab window switcher, with optional previews, and [touchpad edge gestures](docs/details.md#touchpad-edge-gestures) for volume, brightness, windows and tracks.
+- Nothing and CMF earphone settings in the Bluetooth menu, and the phone's battery on the sidebar, with a note to the phone when a download finishes.
 - Desktop widgets, added by right clicking the desktop: a table that shows and edits a CSV or Excel file or a [Google Sheet](docs/details.md#google-sheets), sticky notes and the phone (KDE Connect) menu.
 - A lock screen with a password field of rounded cells, and optional [boot screens](docs/boot.md) to match.
 - Four [themes](#themes) that the lock screen, kitty, tmux and the windows can follow.

@@ -2,6 +2,8 @@
 """What the Phone menu needs from KDE Connect beyond what kdeconnect-cli says.
 
     phone.py                          every reachable device, as JSON
+    phone.py battery                  the first reachable phone's charge, for the sidebar
+    phone.py tell MESSAGE             put it on the reachable phones; fails if none is
     phone.py send ID                  pick files and send them
     phone.py browse ID                open the phone's storage in the file manager
     phone.py dismiss ID NOTIFICATION  clear a notification on the phone
@@ -117,6 +119,33 @@ def tell(message):
     run("notify-send", "-a", "Hazel", "Phone", message)
 
 
+def battery():
+    """{"charge": percent, "charging": bool} of the first reachable phone, {} if there is none or it reports none."""
+    listing = run("kdeconnect-cli", "-l").stdout
+    for line in run("kdeconnect-cli", "-a", "--id-name-only").stdout.splitlines():
+        number, _, name = line.partition(" ")
+        if not name or not answering(listing, number):
+            continue
+        found = properties(path(number, "battery"), DEVICE + ".battery")
+        if found.get("charge", -1) >= 0:
+            return {"charge": found["charge"], "charging": found.get("isCharging", False)}
+    return {}
+
+
+def ping(message):
+    """Puts a message on every phone that can be reached now. False if there was none."""
+    listing, sent = run("kdeconnect-cli", "-l").stdout, False
+    for line in run("kdeconnect-cli", "-a", "--id-name-only").stdout.splitlines():
+        number, _, name = line.partition(" ")
+        if not name or not answering(listing, number):
+            continue
+        # Not a second computer that happens to be paired.
+        if properties(path(number), DEVICE).get("type", "phone") in ("desktop", "laptop", "tv"):
+            continue
+        sent = run("kdeconnect-cli", "-d", number, "--ping-msg", message).returncode == 0 or sent
+    return sent
+
+
 def picked():
     """Files chosen in the user's file chooser."""
     return choose.files("Send to phone", multiple=True) or []
@@ -126,6 +155,11 @@ def main(args):
     if not args:
         print(json.dumps({"devices": devices(), "dialog": choose.available()}))
         return 0
+    if args[0] == "battery":
+        print(json.dumps(battery()))
+        return 0
+    if args[0] == "tell":
+        return 0 if ping(args[1]) else 1
     action, device, *rest = args
     if action == "send":
         files = picked()

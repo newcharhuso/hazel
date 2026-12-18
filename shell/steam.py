@@ -14,11 +14,11 @@ PORT = 8080
 ACTIONS = {"pause": "PauseAppUpdate", "resume": "ResumeAppUpdate", "up": "MoveAppUpdateUp", "down": "MoveAppUpdateDown"}
 
 
-def page():
-    conn = http.client.HTTPConnection("127.0.0.1", PORT, timeout=3)
+def page(port, wanted):
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
     conn.request("GET", "/json")
     for item in json.loads(conn.getresponse().read()):
-        if item.get("title") == "SharedJSContext":
+        if wanted(item):
             return item["webSocketDebuggerUrl"].split("/", 3)[3]
     raise OSError("no page")
 
@@ -51,12 +51,13 @@ def frames(sock):
                 return data.decode()
 
 
-def evaluate(expression):
-    path = page()
-    sock = socket.create_connection(("127.0.0.1", PORT), timeout=5)
+def evaluate(expression, port=PORT, wanted=lambda item: item.get("title") == "SharedJSContext"):
+    """Runs a script in the page of a program's debug port that `wanted` picks, and returns its value."""
+    path = page(port, wanted)
+    sock = socket.create_connection(("127.0.0.1", port), timeout=5)
     try:
         key = base64.b64encode(os.urandom(16)).decode()
-        sock.sendall((f"GET /{path} HTTP/1.1\r\nHost: 127.0.0.1:{PORT}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+        sock.sendall((f"GET /{path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                       f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
         head = b""
         while b"\r\n\r\n" not in head:
@@ -111,4 +112,5 @@ def main():
         print(json.dumps({"ok": False}))
 
 
-main()
+if __name__ == "__main__":
+    main()

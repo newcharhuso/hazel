@@ -12,10 +12,26 @@ Singleton {
     readonly property bool nvidiaAlone: nvidiaQuery.alone
     property var privacy: ({ mic: [], camera: [], screen: [] })
     property bool phone: false // KDE Connect is installed
+    property int phoneCharge: -1 // the paired phone's battery, -1 when none is reachable
+    property bool phoneCharging: false
     property int watching: 0 // views that show the load right now; the graphics card is sampled only then
     readonly property string scripts: Quickshell.shellDir + "/"
 
     Process { running: true; command: ["sh", "-c", "command -v kdeconnect-cli"]; onExited: code => root.phone = code === 0 }
+    // Asked every minute, and not while the sidebar has no phone icon to put it on.
+    Process {
+        id: phoneBattery
+        command: ["/usr/bin/python3", "-I", root.scripts + "phone.py", "battery"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let found = {};
+                try { found = JSON.parse(text); } catch (e) {}
+                root.phoneCharge = found.charge ?? -1;
+                root.phoneCharging = found.charging ?? false;
+            }
+        }
+    }
+    Timer { interval: 60000; running: root.phone; repeat: true; triggeredOnStart: true; onTriggered: if (!phoneBattery.running) phoneBattery.running = true }
 
     // Where the load can be read. Found once: reading the files then costs no new process.
     property var sources: ({})

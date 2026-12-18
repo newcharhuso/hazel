@@ -66,8 +66,7 @@ Menu {
     readonly property var source: Pipewire.defaultAudioSource
     readonly property var battery: UPower.displayDevice
     readonly property bool present: battery?.isLaptopBattery ?? false
-    readonly property var player: Mpris.players.values.find(p => p.isPlaying && p.trackTitle)
-        ?? Mpris.players.values.find(p => p.trackTitle) ?? null
+    readonly property var player: Cover.player
     PwObjectTracker { objects: [menu.sink, menu.source] }
 
     tools: [

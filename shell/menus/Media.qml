@@ -6,7 +6,7 @@ import qs.widgets
 Menu {
     id: menu
     title: "Playing"
-    readonly property var players: Mpris.players.values.filter(p => p.trackTitle)
+    readonly property var players: Cover.players
     property var chosen: null
     readonly property var player: players.includes(chosen) ? chosen : (players.find(p => p.isPlaying) ?? players[0] ?? null)
 

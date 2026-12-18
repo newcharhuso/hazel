@@ -40,6 +40,9 @@ Singleton {
     property alias spot: saved.spot // where the automatic weather last found the connection
     property alias widgets: saved.widgets // on the desktop, see Desk
     property alias gameDone: saved.gameDone // Steam and Heroic downloads that finished, see Games
+    property alias phoneQueue: saved.phoneQueue // finished downloads the phone has not heard of, see PhoneReport
+    property alias phoneTold: saved.phoneTold // which have been taken note of
+    property alias phoneSince: saved.phoneSince // from when on they count
     property alias steamPortTold: saved.steamPortTold // the one-time word about Steam's debug port, see Games
     property alias vpn: saved.vpn // the VPN last connected from here, besides Mullvad
     property alias autoProfile: saved.autoProfile // switch power profiles with the charger
@@ -86,6 +89,9 @@ Singleton {
             property var widgets: []
             property var gameDone: []
             property bool steamPortTold: false
+            property var phoneQueue: []
+            property var phoneTold: []
+            property real phoneSince: 0
             property var docked: []
             property var undocked: []
             property string powerSource: ""
